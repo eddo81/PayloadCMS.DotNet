@@ -18,11 +18,10 @@ namespace PayloadCMS.DotNet;
 /// </summary>
 public class PayloadSDK
 {
-    private string _baseUrl;
     private Dictionary<string, string> _headers = new();
     private IAuthCredential? _auth = null;
     private readonly PayloadSDKConfig _config;
-    private readonly QueryStringEncoder _encoder;
+    private readonly UrlBuilder _urlBuilder;
     private readonly HttpClient _httpClient;
 
     /// <summary>
@@ -36,33 +35,9 @@ public class PayloadSDK
     /// </param>
     public PayloadSDK(string baseUrl, PayloadSDKConfig? config = null, HttpClient? httpClient = null)
     {
-        _baseUrl = NormalizeUrl(baseUrl);
         _config = config ?? new ();
-        _encoder = new QueryStringEncoder( strictEncoding: _config.StrictEncoding );
+        _urlBuilder = new UrlBuilder(baseUrl, strictEncoding: _config.StrictEncoding);
         _httpClient = httpClient ?? DefaultHttpClient.Get();
-    }
-
-    /// <summary>
-    /// Validates and normalizes a base URL string.
-    /// <para>Strips trailing slashes to prevent double-slash
-    /// paths when building endpoint URLs.</para>
-    /// </summary>
-    /// <param name="url">The raw base URL to normalize.</param>
-    /// <returns>The normalized URL without a trailing slash.</returns>
-    /// <exception cref="Exception">If the URL is malformed.</exception>
-    private string NormalizeUrl(string url)
-    {
-        try
-        {
-            var urlString = new Uri(url).ToString();
-            var normalized = urlString.TrimEnd('/');
-
-            return normalized;
-        }
-        catch (Exception error)
-        {
-            throw new Exception($"Invalid base URL: {url}", error);
-        }
     }
 
     /// <summary>
@@ -104,25 +79,6 @@ public class PayloadSDK
     }
 
     /// <summary>
-    /// Appends a serialized query string to the given URL.
-    /// </summary>
-    /// <param name="url">The base URL to append query parameters to.</param>
-    /// <param name="query">Optional query parameters.</param>
-    /// <returns>The URL with an appended query string, if applicable.</returns>
-    private string AppendQueryString(string url, QueryBuilder? query)
-    {
-        if (query == null)
-        {
-            return url;
-        }
-
-        var @params = query.Build();
-        var queryString = _encoder.Stringify(@params);
-
-        return $"{url}{queryString}";
-    }
-
-    /// <summary>
     /// Sends a request to any path on the Payload CMS instance and returns the response.
     /// <para>An escape hatch for custom endpoints. Sends the custom headers and the credential like every
     /// other method. A non-2xx response throws <see cref="PayloadError"/>, like every other method; a
@@ -134,7 +90,7 @@ public class PayloadSDK
     /// <exception cref="PayloadError">On non-2xx responses.</exception>
     public async Task<HttpResponseMessage> Request(RequestConfig config, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}{config.Path}", config.Query);
+        var url = _urlBuilder.Path(config.Path).Query(config.Query).Build();
         var request = new HttpRequestMessage(config.Method, url);
         var headers = new Dictionary<string, string>();
         var data = config.Body ?? new Dictionary<string, object?>();
@@ -255,7 +211,7 @@ public class PayloadSDK
     /// <returns>A paginated response containing matching documents.</returns>
     public async Task<PaginatedDocsDTO> Find(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}", query);
+        var url = _urlBuilder.Collection(slug).Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = PaginatedDocsDTO.FromJson(json);
 
@@ -272,7 +228,7 @@ public class PayloadSDK
     /// <returns>The requested document.</returns>
     public async Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Collection(slug).Segment(id).Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
@@ -290,7 +246,7 @@ public class PayloadSDK
     /// <returns>The created document.</returns>
     public async Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}", query);
+        var url = _urlBuilder.Collection(slug).Query(query).Build();
         var method = HttpMethod.Post;
         HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
@@ -321,7 +277,7 @@ public class PayloadSDK
     /// </returns>
     public async Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}", query);
+        var url = _urlBuilder.Collection(slug).Query(query).Build();
         var method = HttpMethod.Delete;
 
         JsonObject? json;
@@ -356,7 +312,7 @@ public class PayloadSDK
     /// <returns>The deleted document.</returns>
     public async Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Collection(slug).Segment(id).Query(query).Build();
         var method = HttpMethod.Delete;
 
         var json = await Request(url, method, cancellationToken: cancellationToken);
@@ -387,7 +343,7 @@ public class PayloadSDK
     /// </returns>
     public async Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, QueryBuilder query, FileUpload? file = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}", query);
+        var url = _urlBuilder.Collection(slug).Query(query).Build();
         var method = HttpMethod.Patch;
         HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
@@ -424,7 +380,7 @@ public class PayloadSDK
     /// <returns>The updated document.</returns>
     public async Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Collection(slug).Segment(id).Query(query).Build();
         var method = HttpMethod.Patch;
         HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
@@ -450,7 +406,7 @@ public class PayloadSDK
     /// <returns>The total document count.</returns>
     public async Task<int> Count(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/count", query);
+        var url = _urlBuilder.Collection(slug).Segment("count").Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = TotalDocsDTO.FromJson(json);
 
@@ -468,7 +424,7 @@ public class PayloadSDK
     /// <returns>The <c>global</c> document.</returns>
     public async Task<DocumentDTO> FindGlobal(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/globals/{Uri.EscapeDataString(slug)}", query);
+        var url = _urlBuilder.Global(slug).Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
@@ -485,7 +441,7 @@ public class PayloadSDK
     /// <returns>The updated <c>global</c> document.</returns>
     public async Task<DocumentDTO> UpdateGlobal(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/globals/{Uri.EscapeDataString(slug)}", query);
+        var url = _urlBuilder.Global(slug).Query(query).Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
@@ -511,7 +467,7 @@ public class PayloadSDK
     /// <returns>A paginated response containing <c>version</c> documents.</returns>
     public async Task<PaginatedDocsDTO> FindVersions(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/versions", query);
+        var url = _urlBuilder.Collection(slug).Segment("versions").Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = PaginatedDocsDTO.FromJson(json);
 
@@ -528,7 +484,7 @@ public class PayloadSDK
     /// <returns>The <c>version</c> document.</returns>
     public async Task<DocumentDTO> FindVersionById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/versions/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Collection(slug).Segment("versions").Segment(id).Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
@@ -545,7 +501,7 @@ public class PayloadSDK
     /// <returns>The restored document.</returns>
     public async Task<DocumentDTO> RestoreVersion(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/versions/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Collection(slug).Segment("versions").Segment(id).Query(query).Build();
         var method = HttpMethod.Post;
 
         var json = await Request(url, method, cancellationToken: cancellationToken);
@@ -563,7 +519,7 @@ public class PayloadSDK
     /// <returns>A paginated response containing <c>version</c> documents.</returns>
     public async Task<PaginatedDocsDTO> FindGlobalVersions(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/globals/{Uri.EscapeDataString(slug)}/versions", query);
+        var url = _urlBuilder.Global(slug).Segment("versions").Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = PaginatedDocsDTO.FromJson(json);
 
@@ -580,7 +536,7 @@ public class PayloadSDK
     /// <returns>The <c>version</c> document.</returns>
     public async Task<DocumentDTO> FindGlobalVersionById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/globals/{Uri.EscapeDataString(slug)}/versions/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Global(slug).Segment("versions").Segment(id).Query(query).Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
@@ -597,7 +553,7 @@ public class PayloadSDK
     /// <returns>The restored document.</returns>
     public async Task<DocumentDTO> RestoreGlobalVersion(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
     {
-        var url = AppendQueryString($"{_baseUrl}/api/globals/{Uri.EscapeDataString(slug)}/versions/{Uri.EscapeDataString(id)}", query);
+        var url = _urlBuilder.Global(slug).Segment("versions").Segment(id).Query(query).Build();
         var method = HttpMethod.Post;
 
         var json = await Request(url, method, cancellationToken: cancellationToken);
@@ -624,7 +580,7 @@ public class PayloadSDK
     /// <returns>The login result containing token, expiration, and user.</returns>
     public async Task<LoginResultDTO> Login(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/login";
+        var url = _urlBuilder.Collection(slug).Segment("login").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
@@ -642,7 +598,7 @@ public class PayloadSDK
     /// <returns>The current user with token and session metadata.</returns>
     public async Task<MeResultDTO> Me(string slug, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/me";
+        var url = _urlBuilder.Collection(slug).Segment("me").Build();
         var json = await Request(url, cancellationToken: cancellationToken);
         var dto = MeResultDTO.FromJson(json);
 
@@ -659,7 +615,7 @@ public class PayloadSDK
     /// <returns>The new token, expiration, and user.</returns>
     public async Task<RefreshResultDTO> RefreshToken(string slug, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/refresh-token";
+        var url = _urlBuilder.Collection(slug).Segment("refresh-token").Build();
         var method = HttpMethod.Post;
 
         var json = await Request(url, method, cancellationToken: cancellationToken);
@@ -677,7 +633,7 @@ public class PayloadSDK
     /// <returns>A message confirming the request was processed.</returns>
     public async Task<MessageDTO> ForgotPassword(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/forgot-password";
+        var url = _urlBuilder.Collection(slug).Segment("forgot-password").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
@@ -696,7 +652,7 @@ public class PayloadSDK
     /// <returns>The user document and optional new token.</returns>
     public async Task<ResetPasswordResultDTO> ResetPassword(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/reset-password";
+        var url = _urlBuilder.Collection(slug).Segment("reset-password").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
@@ -715,7 +671,7 @@ public class PayloadSDK
     /// <returns>A message confirming the verification result.</returns>
     public async Task<MessageDTO> VerifyEmail(string slug, string token, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/verify/{Uri.EscapeDataString(token)}";
+        var url = _urlBuilder.Collection(slug).Segment("verify").Segment(token).Build();
         var method = HttpMethod.Post;
 
         var json = await Request(url, method, cancellationToken: cancellationToken);
@@ -733,7 +689,7 @@ public class PayloadSDK
     /// <returns>A message confirming the logout.</returns>
     public async Task<MessageDTO> Logout(string slug, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/logout";
+        var url = _urlBuilder.Collection(slug).Segment("logout").Build();
         var method = HttpMethod.Post;
 
         var json = await Request(url, method, cancellationToken: cancellationToken);
@@ -751,7 +707,7 @@ public class PayloadSDK
     /// <returns>A message confirming the unlock.</returns>
     public async Task<MessageDTO> Unlock(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
     {
-        var url = $"{_baseUrl}/api/{Uri.EscapeDataString(slug)}/unlock";
+        var url = _urlBuilder.Collection(slug).Segment("unlock").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 

@@ -117,7 +117,8 @@ Enums use `[StringValue("...")]` attribute + `EnumExtensions.ToStringValue()` ex
 - `RequestErrorDTO` — sealed class in `Public/Models/Errors/`, exposes `Name`, `Message`, `Field`, `Json` (base shape only; `data` block accessible via `Json` for consumer-side mapping)
 - `FileUpload` — public `IFileUpload` sealed record implementation
 - `RequestConfig` — public `sealed record` in `PayloadCMS.DotNet.Config`; options object for `PayloadSDK.Request()`
-- `PayloadSDK` — main client (all public methods + private `Request(url, …)`, `AppendQueryString`, `NormalizeUrl`) in namespace `PayloadCMS.DotNet`
+- `PayloadSDK` — main client (all public methods + private `Request(url, …)`) in namespace `PayloadCMS.DotNet`
+- `UrlBuilder` — internal fluent builder of every request URL: `Collection(slug)`, `Global(slug)` or `Path(path)` starts a new `Endpoint`, then `Segment`, `Query`, `Build`. In `Internal/Utils/`
 - `ServiceCollectionExtensions.AddPayloadSDK()` — ASP.NET Core DI extension in `PayloadCMS.DotNet.Extensions`; registers a scoped `PayloadSDK`, passing an optional `httpClient` through (no `IHttpClientFactory`)
 - `DefaultHttpClient` — internal static shared client used when no `httpClient` is passed, with the nested `RedirectHandler`, in `Internal/Utils/`
 - `QueryBuilderExtensions` — `AddCustomParam`, `Draft`, `Trash`, `Autosave` in `Public/Extensions/`, namespace `PayloadCMS.DotNet.Extensions` (opt-in import, deliberately not members of `QueryBuilder` itself — see CLAUDE.md's "Extensibility" backlog closure and `PROJECT_GUIDELINES.md` §5.8)
