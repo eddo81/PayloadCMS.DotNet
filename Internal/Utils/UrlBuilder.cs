@@ -34,7 +34,7 @@ internal class UrlBuilder
     /// <exception cref="ArgumentException">If the slug is null, empty, <c>.</c> or <c>..</c>.</exception>
     public Endpoint SetCollection(string slug)
     {
-        return new Endpoint($"{_baseUrl}/api", _encoder).AddSegment(slug);
+        return SetPath("/api").AddSegment(slug);
     }
 
     /// <summary>
@@ -46,7 +46,7 @@ internal class UrlBuilder
     /// <exception cref="ArgumentException">If the slug is null, empty, <c>.</c> or <c>..</c>.</exception>
     public Endpoint SetGlobal(string slug)
     {
-        return new Endpoint($"{_baseUrl}/api/globals", _encoder).AddSegment(slug);
+        return SetPath("/api/globals").AddSegment(slug);
     }
 
     /// <summary>
