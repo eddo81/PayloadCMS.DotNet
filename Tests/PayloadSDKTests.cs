@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
@@ -7,6 +8,7 @@ using PayloadCMS.DotNet;
 using PayloadCMS.DotNet.Config;
 using PayloadCMS.DotNet.Enums;
 using PayloadCMS.DotNet.Extensions;
+using PayloadCMS.DotNet.Internal.Utils;
 using PayloadCMS.DotNet.Query;
 using PayloadCMS.DotNet.Upload;
 using PayloadCMS.DotNet.Models;
@@ -1177,5 +1179,145 @@ public class PayloadSDKTests
         await sdk.Find("posts", query);
 
         Assert.Contains("where%5Bduration%5D%5Bequals%5D=01%3A30%3A00", handler.LastRequest!.RequestUri!.OriginalString);
+    }
+
+    // ── Redirects ───────────────────────────────────────────────
+
+    [Fact]
+    public async Task DefaultClient_KeepsTheCredentialOnASameOriginRedirect()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        listener.Start();
+
+        var sdk = new PayloadSDK($"http://{listener.LocalEndpoint}");
+        sdk.SetJwtAuth(new JwtAuth("token"));
+        var call = sdk.Me("users", cancellationToken: timeout.Token);
+
+        var received = "";
+
+        foreach (var head in new[] { "308 Redirect\r\nLocation: /moved", "200 OK" })
+        {
+            using var connection = await listener.AcceptTcpClientAsync(timeout.Token);
+            var buffer = new byte[8192];
+            var count = await connection.GetStream().ReadAsync(buffer, timeout.Token);
+            received = Encoding.ASCII.GetString(buffer, 0, count);
+
+            var response = $"HTTP/1.1 {head}\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}";
+            await connection.GetStream().WriteAsync(Encoding.ASCII.GetBytes(response), timeout.Token);
+        }
+
+        await call;
+
+        Assert.Contains("Authorization: Bearer token", received);
+    }
+
+    [Theory]
+    [InlineData(301, "POST", "GET")]
+    [InlineData(302, "POST", "GET")]
+    [InlineData(302, "PATCH", "PATCH")]
+    [InlineData(303, "DELETE", "GET")]
+    [InlineData(303, "HEAD", "HEAD")]
+    [InlineData(307, "POST", "POST")]
+    [InlineData(308, "PATCH", "PATCH")]
+    public async Task Redirect_FollowsWithTheMethodAndBodyOfItsStatus(int status, string method, string expected)
+    {
+        var inner = new RedirectingHandler(status, "/moved");
+        var request = new HttpRequestMessage(new HttpMethod(method), "https://cms.test/api") { Content = new StringContent("{}") };
+        using var cancellation = new CancellationTokenSource();
+
+        await inner.Follow(request, cancellation.Token);
+
+        Assert.Equal(expected, request.Method.Method);
+        Assert.Equal(method == expected, request.Content != null);
+        Assert.Equal(cancellation.Token, inner.LastToken);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => inner.First!.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData("https://cms.test/api", "/moved", true)]
+    [InlineData("https://cms.test/api", "https://CMS.TEST:443/moved", true)]
+    [InlineData("https://cms.test/api", "https://other.test/moved", false)]
+    [InlineData("https://cms.test/api", "https://cms.test:8443/moved", false)]
+    [InlineData("http://cms.test:8080/api", "https://cms.test:8080/moved", false)]
+    public async Task Redirect_KeepsCredentialsOnlyOnTheSameOrigin(string from, string location, bool kept)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, from);
+        var names = new[] { "authorization", "proxy-authorization", "cookie", "host" };
+
+        foreach (var name in names)
+        {
+            request.Headers.TryAddWithoutValidation(name, "cms.test");
+        }
+
+        await new RedirectingHandler(308, location).Follow(request);
+
+        Assert.Equal("/moved", request.RequestUri!.AbsolutePath);
+
+        foreach (var name in names)
+        {
+            Assert.Equal(kept, request.Headers.Contains(name));
+        }
+    }
+
+    [Theory]
+    [InlineData(300, "/moved")]
+    [InlineData(304, "/moved")]
+    [InlineData(302, null)]
+    [InlineData(307, "http://cms.test/moved")]
+    [InlineData(307, "ws://cms.test/moved")]
+    public async Task Redirect_ThatIsNotFollowed_IsReturnedUnread(int status, string? location)
+    {
+        var inner = new RedirectingHandler(status, location);
+
+        var response = await inner.Follow(new HttpRequestMessage(HttpMethod.Get, "https://cms.test/api"));
+
+        Assert.Equal(1, inner.Count);
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Equal("redirect", await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [InlineData(20, 200)]
+    [InlineData(21, 302)]
+    public async Task Redirect_IsFollowedUpToTwentyTimes(int redirects, int expectedStatus)
+    {
+        var inner = new RedirectingHandler(302, "/moved", redirects);
+
+        var response = await inner.Follow(new HttpRequestMessage(HttpMethod.Get, "https://cms.test/api"));
+
+        Assert.Equal(21, inner.Count);
+        Assert.Equal(expectedStatus, (int)response.StatusCode);
+    }
+
+    private sealed class RedirectingHandler(int status, string? location, int redirects = 1) : HttpMessageHandler
+    {
+        public int Count { get; private set; }
+        public CancellationToken LastToken { get; private set; }
+        public HttpResponseMessage? First { get; private set; }
+
+        public Task<HttpResponseMessage> Follow(HttpRequestMessage request, CancellationToken cancellationToken = default)
+        {
+            var handler = new DefaultHttpClient.RedirectHandler { InnerHandler = this };
+
+            return new HttpMessageInvoker(handler).SendAsync(request, cancellationToken);
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Count++;
+            LastToken = cancellationToken;
+            var response = new HttpResponseMessage(HttpStatusCode.OK);
+
+            if (Count <= redirects)
+            {
+                response = new HttpResponseMessage((HttpStatusCode)status) { Content = new StringContent("redirect") };
+                response.Headers.TryAddWithoutValidation("Location", location);
+            }
+
+            First ??= response;
+
+            return Task.FromResult(response);
+        }
     }
 }
