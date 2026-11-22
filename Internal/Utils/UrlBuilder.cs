@@ -31,6 +31,7 @@ internal class UrlBuilder
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <returns>A new <see cref="Endpoint"/> instance.</returns>
+    /// <exception cref="ArgumentException">If the slug is null, empty, <c>.</c> or <c>..</c>.</exception>
     public Endpoint Collection(string slug)
     {
         return new Endpoint($"{_baseUrl}/api", _encoder).Segment(slug);
@@ -42,6 +43,7 @@ internal class UrlBuilder
     /// </summary>
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <returns>A new <see cref="Endpoint"/> instance.</returns>
+    /// <exception cref="ArgumentException">If the slug is null, empty, <c>.</c> or <c>..</c>.</exception>
     public Endpoint Global(string slug)
     {
         return new Endpoint($"{_baseUrl}/api/globals", _encoder).Segment(slug);
@@ -109,8 +111,14 @@ internal class UrlBuilder
         /// </summary>
         /// <param name="value">The segment to append, not yet encoded, such as an ID or <c>"versions"</c>.</param>
         /// <returns>The current <see cref="Endpoint"/> instance.</returns>
+        /// <exception cref="ArgumentException">If the value is null, empty, <c>.</c> or <c>..</c>.</exception>
         public Endpoint Segment(string value)
         {
+            if (string.IsNullOrEmpty(value) || value == "." || value == "..")
+            {
+                throw new ArgumentException($"'{value}' is not a valid slug, id or token.");
+            }
+
             _url += $"/{Uri.EscapeDataString(value)}";
 
             return this;

@@ -1181,6 +1181,48 @@ public class PayloadSDKTests
         Assert.Contains("where%5Bduration%5D%5Bequals%5D=01%3A30%3A00", handler.LastRequest!.RequestUri!.OriginalString);
     }
 
+    // ── Path segments ───────────────────────────────────────────
+
+    [Theory]
+    [InlineData("", "abc123")]
+    [InlineData(".", "abc123")]
+    [InlineData("..", "abc123")]
+    [InlineData("posts", "")]
+    [InlineData("posts", ".")]
+    [InlineData("posts", "..")]
+    [InlineData("posts", null)]
+    public async Task InvalidPathSegment_ThrowsBeforeSending(string slug, string? id)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => sdk.DeleteById(slug, id!));
+
+        Assert.Null(handler.LastRequest);
+    }
+
+    [Fact]
+    public async Task InvalidGlobalSlug_ThrowsBeforeSending()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => sdk.UpdateGlobal("..", new Dictionary<string, object?>()));
+
+        Assert.Null(handler.LastRequest);
+    }
+
+    [Theory]
+    [InlineData(" ", "%20")]
+    [InlineData("...", "...")]
+    [InlineData("../users", "..%2Fusers")]
+    public async Task ValidPathSegment_IsEscaped(string id, string expected)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await sdk.DeleteById("posts", id);
+
+        Assert.Equal($"/api/posts/{expected}", handler.LastRequest!.RequestUri!.AbsolutePath);
+    }
+
     // ── Redirects ───────────────────────────────────────────────
 
     [Fact]
