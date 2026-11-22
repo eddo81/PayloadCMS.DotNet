@@ -4,7 +4,7 @@ namespace PayloadCMS.DotNet.Internal.Utils;
 
 /// <summary>
 /// Builds request URLs for a Payload CMS instance, such as <c>https://cms.example.com/api/posts/123?depth=1</c>.
-/// <para>Start with <see cref="Collection"/>, <see cref="Global"/> or <see cref="Path"/>, then chain on the
+/// <para>Start with <see cref="SetCollection"/>, <see cref="SetGlobal"/> or <see cref="SetPath"/>, then chain on the
 /// returned <see cref="Endpoint"/>. Each start returns a new endpoint, so one builder can serve concurrent requests.</para>
 /// <para>Used internally by <see cref="PayloadSDK"/>.</para>
 /// </summary>
@@ -32,9 +32,9 @@ internal class UrlBuilder
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <returns>A new <see cref="Endpoint"/> instance.</returns>
     /// <exception cref="ArgumentException">If the slug is null, empty, <c>.</c> or <c>..</c>.</exception>
-    public Endpoint Collection(string slug)
+    public Endpoint SetCollection(string slug)
     {
-        return new Endpoint($"{_baseUrl}/api", _encoder).Segment(slug);
+        return new Endpoint($"{_baseUrl}/api", _encoder).AddSegment(slug);
     }
 
     /// <summary>
@@ -44,9 +44,9 @@ internal class UrlBuilder
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <returns>A new <see cref="Endpoint"/> instance.</returns>
     /// <exception cref="ArgumentException">If the slug is null, empty, <c>.</c> or <c>..</c>.</exception>
-    public Endpoint Global(string slug)
+    public Endpoint SetGlobal(string slug)
     {
-        return new Endpoint($"{_baseUrl}/api/globals", _encoder).Segment(slug);
+        return new Endpoint($"{_baseUrl}/api/globals", _encoder).AddSegment(slug);
     }
 
     /// <summary>
@@ -55,7 +55,7 @@ internal class UrlBuilder
     /// </summary>
     /// <param name="path">The path to append (e.g. <c>/api/custom-endpoint</c>).</param>
     /// <returns>A new <see cref="Endpoint"/> instance.</returns>
-    public Endpoint Path(string path)
+    public Endpoint SetPath(string path)
     {
         return new Endpoint($"{_baseUrl}{path}", _encoder);
     }
@@ -85,7 +85,7 @@ internal class UrlBuilder
 
     /// <summary>
     /// Builds the URL of a single request from path segments and query parameters.
-    /// <para>Created by <see cref="Collection"/>, <see cref="Global"/> and <see cref="Path"/>.</para>
+    /// <para>Created by <see cref="SetCollection"/>, <see cref="SetGlobal"/> and <see cref="SetPath"/>.</para>
     /// </summary>
     internal class Endpoint
     {
@@ -112,7 +112,7 @@ internal class UrlBuilder
         /// <param name="value">The segment to append, not yet encoded, such as an ID or <c>"versions"</c>.</param>
         /// <returns>The current <see cref="Endpoint"/> instance.</returns>
         /// <exception cref="ArgumentException">If the value is null, empty, <c>.</c> or <c>..</c>.</exception>
-        public Endpoint Segment(string value)
+        public Endpoint AddSegment(string value)
         {
             if (string.IsNullOrEmpty(value) || value == "." || value == "..")
             {
@@ -130,7 +130,7 @@ internal class UrlBuilder
         /// </summary>
         /// <param name="query">The <see cref="QueryBuilder"/> to serialize, or <c>null</c> for no query string.</param>
         /// <returns>The current <see cref="Endpoint"/> instance.</returns>
-        public Endpoint Query(QueryBuilder? query)
+        public Endpoint SetQueryParameters(QueryBuilder? query)
         {
             _query = query;
 

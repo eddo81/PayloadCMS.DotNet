@@ -118,14 +118,14 @@ Enums use `[StringValue("...")]` attribute + `EnumExtensions.ToStringValue()` ex
 - `FileUpload` — public `IFileUpload` sealed record implementation
 - `RequestConfig` — public `sealed record` in `PayloadCMS.DotNet.Config`; options object for `PayloadSDK.Request()`
 - `PayloadSDK` — main client (all public methods + private `Request(url, …)`) in namespace `PayloadCMS.DotNet`
-- `UrlBuilder` — internal fluent builder of every request URL: `Collection(slug)`, `Global(slug)` or `Path(path)` starts a new `Endpoint`, then `Segment`, `Query`, `Build`. In `Internal/Utils/`
+- `UrlBuilder` — internal fluent builder of every request URL: `SetCollection(slug)`, `SetGlobal(slug)` or `SetPath(path)` starts a new `Endpoint`, then `AddSegment`, `SetQueryParameters`, `Build`. In `Internal/Utils/`
 - `ServiceCollectionExtensions.AddPayloadSDK()` — ASP.NET Core DI extension in `PayloadCMS.DotNet.Extensions`; registers a scoped `PayloadSDK`, passing an optional `httpClient` through (no `IHttpClientFactory`)
 - `DefaultHttpClient` — internal static shared client used when no `httpClient` is passed, with the nested `RedirectHandler`, in `Internal/Utils/`
 - `QueryBuilderExtensions` — `AddCustomParam`, `Draft`, `Trash`, `Autosave` in `Public/Extensions/`, namespace `PayloadCMS.DotNet.Extensions` (opt-in import, deliberately not members of `QueryBuilder` itself — see CLAUDE.md's "Extensibility" backlog closure and `PROJECT_GUIDELINES.md` §5.8)
 - xUnit v3 test suite — 347 tests across `QueryStringEncoder`, `QueryBuilder`, `SelectBuilder`, `JoinBuilder`, `ApiKeyAuth`, `FileUpload`, `PayloadError`, `PayloadSDK`, plus `QueryInvariantTests` and `ResponseInvariantTests`
 
 ### PayloadSDK Notes
-- A slug, id or token that is null, empty, `.` or `..` throws `ArgumentException` in `UrlBuilder.Endpoint.Segment`, before
+- A slug, id or token that is null, empty, `.` or `..` throws `ArgumentException` in `UrlBuilder.Endpoint.AddSegment`, before
   anything is sent (`LIBRARY.md` item 48). Whitespace is valid. The "guards never throw" rule covers builder input, not paths
 - Namespace: `PayloadCMS.DotNet`; class named `PayloadSDK`
 - No `headers` constructor parameter — use `SetHeaders()` after construction
