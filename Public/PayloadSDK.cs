@@ -476,6 +476,7 @@ public class PayloadSDK
 
     /// <summary>
     /// Retrieves a single <c>version</c> document by its ID.
+    /// <para>A <c>version</c> that does not exist throws <see cref="PayloadError"/> with status 404.</para>
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The <c>version</c> ID.</param>
@@ -528,6 +529,7 @@ public class PayloadSDK
 
     /// <summary>
     /// Retrieves a single <c>global</c> <c>version</c> document by its ID.
+    /// <para>A <c>version</c> that does not exist throws <see cref="PayloadError"/> with status 404.</para>
     /// </summary>
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="id">The <c>version</c> ID.</param>
