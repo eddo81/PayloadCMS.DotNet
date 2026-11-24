@@ -20,7 +20,7 @@ public sealed class PaginatedDocsDTO
     public int TotalDocs { get; set; } = 0;
     /// <summary>The total number of pages.</summary>
     public int TotalPages { get; set; } = 1;
-    /// <summary>The current page number, if paginated.</summary>
+    /// <summary>The current page number.</summary>
     public int? Page { get; set; } = null;
     /// <summary>The next page number, if one exists.</summary>
     public int? NextPage { get; set; } = null;

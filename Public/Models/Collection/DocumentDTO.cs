@@ -7,13 +7,13 @@ namespace PayloadCMS.DotNet.Models.Collection;
 
 /// <summary>
 /// Represents a Payload CMS document.
-/// <para>The <c>Json</c> field retains the full raw response so
+/// <para>The <c>Json</c> field retains the document's full raw JSON so
 /// user-defined fields remain accessible without the
 /// DTO modeling every possible schema.</para>
 /// </summary>
 public sealed class DocumentDTO
 {
-    /// <summary>The full raw JSON response.</summary>
+    /// <summary>The document's full raw JSON.</summary>
     public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The document ID.</summary>
     public string Id { get; set; } = "";
