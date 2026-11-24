@@ -80,14 +80,13 @@ public class PayloadSDK
 
     /// <summary>
     /// Sends a request to any path on the Payload CMS instance and returns the response.
-    /// <para>An escape hatch for custom endpoints. Sends the custom headers and the credential like every
-    /// other method. A non-2xx response throws <see cref="PayloadError"/>, like every other method; a
-    /// successful response is returned unread, so its body is left to the caller.</para>
+    /// <para>For custom endpoints. Sends the custom headers and the credential, like every other method.
+    /// A non-2xx response throws <see cref="PayloadError"/>. A successful response is returned unread:
+    /// reading it is left to the caller.</para>
     /// </summary>
     /// <param name="config">The request options: method, path, and optional body, query and file.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The successful HTTP response.</returns>
-    /// <exception cref="PayloadError">On non-2xx responses.</exception>
     public async Task<HttpResponseMessage> Request(RequestConfig config, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetPath(config.Path).SetQueryParameters(config.Query).Build();
