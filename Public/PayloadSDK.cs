@@ -219,6 +219,7 @@ public class PayloadSDK
 
     /// <summary>
     /// Retrieves a single document by its ID.
+    /// <para>A document that does not exist throws <see cref="PayloadError"/> with status 404.</para>
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The document ID.</param>
@@ -594,7 +595,7 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
-    /// <returns>The current user with token and session metadata.</returns>
+    /// <returns>The current user with token and session metadata; <c>User</c> is <c>null</c> when not authenticated.</returns>
     public async Task<MeResultDTO> Me(string slug, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("me").Build();
