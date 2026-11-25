@@ -1609,11 +1609,11 @@ Returned by bulk write operations (`Update()`, `Delete()`). Maps to Payload's `B
 
 ### RequestErrorDTO
 
-Found in `PayloadCMS.DotNet.Models.Errors`. Represents one entry in the `errors[]` array from a failed Payload CMS REST API response. Payload's error shape is intentionally dynamic — only the base fields below are guaranteed across all error types. The `Json` property gives access to the full raw entry, including the `data` block present on `ValidationError` and `APIError` responses.
+Found in `PayloadCMS.DotNet.Models.Errors`. Represents one entry in the `errors[]` array from a failed Payload CMS REST API response. Payload's error shape is intentionally dynamic — the fields below are modeled when present. The `Json` property gives access to the full raw entry, including the `data` block present on `ValidationError` and `APIError` responses.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Name` | `string?` | The error class name (e.g. `"ValidationError"`, `"Forbidden"`). Sourced from `errors[n].name`. |
+| `Name` | `string?` | The error class name (e.g. `"ValidationError"`, `"QueryError"`). Sourced from `errors[n].name`. |
 | `Message` | `string?` | The human-readable error message. Sourced from `errors[n].message`. |
 | `Field` | `string?` | The field path associated with the error. Set on Mongoose validation items only. |
 | `Json` | `Dictionary<string, object?>` | The full raw JSON for this `errors[n]` entry. |
@@ -1643,7 +1643,7 @@ public class PayloadError : Exception
 | `Response` | `HttpResponseMessage?` | The originating HTTP response. |
 | `Message` | `string` | Human-readable status code message (from `Exception`). |
 | `Body` | `string?` | The raw unparsed response body, if available. |
-| `ServerStack` | `string?` | Server-side stack trace. Payload CMS includes this in development mode only. |
+| `ServerStack` | `string?` | Server-side stack trace. Payload CMS includes this only when its `debug` config option is on. |
 | `Result` | `IReadOnlyList<RequestErrorDTO>` | Parsed entries from `errors[]` in the response body. |
 
 Each entry in `Result` is an [`RequestErrorDTO`](#requesterrordto).
