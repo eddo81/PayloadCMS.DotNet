@@ -20,20 +20,20 @@ public class PayloadError : Exception
     public readonly HttpResponseMessage? Response;
 
     /// <summary>
-    /// The raw unparsed JSON response body, if available.
+    /// The raw unparsed response body, if available.
     /// Use this as an escape hatch to access undocumented or unrecognized top-level fields.
     /// </summary>
     public readonly string? Body;
 
     /// <summary>
     /// The server-side stack trace, if present.
-    /// Payload includes this only in development mode via <c>ErrorResult.stack</c>.
+    /// Payload includes this only when its <c>debug</c> config option is on.
     /// </summary>
     public readonly string? ServerStack;
 
     /// <summary>
     /// The parsed error entries from <c>errors[]</c> in the response body.
-    /// Each entry exposes the base fields Payload guarantees across all error types
+    /// Each entry exposes the common fields, when present
     /// (<see cref="RequestErrorDTO.Name"/>, <see cref="RequestErrorDTO.Message"/>,
     /// <see cref="RequestErrorDTO.Field"/>), plus a <see cref="RequestErrorDTO.Json"/>
     /// escape hatch for richer types such as <c>ValidationError</c>.

@@ -5,8 +5,8 @@ namespace PayloadCMS.DotNet.Models.Errors;
 /// <summary>
 /// Represents one entry in the <c>errors[]</c> array from a failed Payload CMS response.
 /// <para>
-/// Payload's error response shape is intentionally dynamic — only <c>name</c>, <c>message</c>,
-/// and <c>field</c> are guaranteed across all error types. The raw <c>Json</c> property gives
+/// Payload's error response shape is intentionally dynamic — <c>name</c>, <c>message</c>,
+/// and <c>field</c> are modeled when present. The raw <c>Json</c> property gives
 /// access to the full entry, including the <c>data</c> block present on <c>ValidationError</c>
 /// and <c>APIError</c> responses, which consumers can inspect and map to their own types.
 /// </para>
@@ -18,7 +18,7 @@ public sealed class RequestErrorDTO
 
     /// <summary>
     /// The error class name from the wire format, if present
-    /// (e.g. <c>"ValidationError"</c>, <c>"Forbidden"</c>, <c>"NotFound"</c>).
+    /// (e.g. <c>"ValidationError"</c>, <c>"QueryError"</c>).
     /// Sourced from <c>errors[n].name</c>.
     /// </summary>
     public string? Name { get; set; }
