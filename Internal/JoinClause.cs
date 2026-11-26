@@ -34,7 +34,7 @@ internal class JoinClause
     {
         var join = new JsonObject();
 
-        if (Limit != null) 
+        if (Limit != null)
         {
             join["limit"] = Limit;
         }
@@ -54,7 +54,7 @@ internal class JoinClause
             join["count"] = Count;
         }
 
-        if (Where != null) 
+        if (Where != null)
         {
             // A node can belong to one tree only, so it is attached as a copy.
             join["where"] = Where.DeepClone();

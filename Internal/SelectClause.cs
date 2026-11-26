@@ -26,14 +26,16 @@ internal class SelectClause
     /// <returns>The nested field structure for this clause.</returns>
     public JsonObject Build()
     {
-        var result = new JsonObject { 
-          [_segments[_segments.Length - 1]] = _value 
+        var result = new JsonObject
+        {
+            [_segments[_segments.Length - 1]] = _value
         };
 
-        for (int i = _segments.Length - 2; i >= 0; i--)
+        for (int index = _segments.Length - 2; index >= 0; index--)
         {
-            result = new JsonObject { 
-              [_segments[i]] = result 
+            result = new JsonObject
+            {
+                [_segments[index]] = result
             };
         }
 

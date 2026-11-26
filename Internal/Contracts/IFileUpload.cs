@@ -12,5 +12,5 @@ internal interface IFileUpload
     string FileName { get; }
 
     /// <value>The MIME type (e.g., "image/jpeg"). Defaults to <c>application/octet-stream</c>.</value>
-    string MimeType { get; } 
+    string MimeType { get; }
 }

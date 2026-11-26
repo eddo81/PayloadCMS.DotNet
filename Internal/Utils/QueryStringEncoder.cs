@@ -15,7 +15,10 @@ internal class QueryStringEncoder
     private readonly bool _strictEncoding;
     private string _prefix
     {
-        get { return _addQueryPrefix ? "?" : ""; }
+        get
+        {
+            return _addQueryPrefix ? "?" : "";
+        }
     }
 
     /// <summary>

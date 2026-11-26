@@ -195,18 +195,24 @@ public class QueryStringEncoderTests
         Assert.Equal(expected, queryString);
     }
 
-    public static TheoryData<object, string> PlatformMappedValues => new()
+    public static TheoryData<object, string> PlatformMappedValues
     {
-        { new TimeOnly(12, 30, 45), "where[field]=12%3A30%3A45" },
-        { TimeSpan.FromMinutes(90), "where[field]=01%3A30%3A00" },
-        { DayOfWeek.Sunday, "where[field]=0" },
-        { new { nested = 1 }, "where[field][nested]=1" },
-        { new GeoPoint(12, 55), "where[field][Latitude]=12&where[field][Longitude]=55" },
-        { new HashSet<int> { 1 }, "where[field][0]=1" },
-        { Enumerable.Range(1, 2).Select(number => number), "where[field][0]=1&where[field][1]=2" },
-        { new Uri("https://example.com"), "where[field]=https%3A%2F%2Fexample.com" },
-        { new Dictionary<int, string> { [1] = "a" }, "where[field][1]=a" },
-    };
+        get
+        {
+            return new()
+            {
+                { new TimeOnly(12, 30, 45), "where[field]=12%3A30%3A45" },
+                { TimeSpan.FromMinutes(90), "where[field]=01%3A30%3A00" },
+                { DayOfWeek.Sunday, "where[field]=0" },
+                { new { nested = 1 }, "where[field][nested]=1" },
+                { new GeoPoint(12, 55), "where[field][Latitude]=12&where[field][Longitude]=55" },
+                { new HashSet<int> { 1 }, "where[field][0]=1" },
+                { Enumerable.Range(1, 2).Select(number => number), "where[field][0]=1&where[field][1]=2" },
+                { new Uri("https://example.com"), "where[field]=https%3A%2F%2Fexample.com" },
+                { new Dictionary<int, string> { [1] = "a" }, "where[field][1]=a" },
+            };
+        }
+    }
 
     private sealed record GeoPoint(double Latitude, double Longitude);
 
@@ -220,19 +226,25 @@ public class QueryStringEncoderTests
         Assert.Equal($"n={expected}", queryString);
     }
 
-    public static TheoryData<object, string> NumericValues => new()
+    public static TheoryData<object, string> NumericValues
     {
-        { (sbyte)-5, "-5" },
-        { (byte)5, "5" },
-        { (short)-10, "-10" },
-        { (ushort)10, "10" },
-        { (uint)42, "42" },
-        { ulong.MaxValue, "18446744073709551615" },
-        { Int128.MaxValue, "170141183460469231731687303715884105727" },
-        { (UInt128)7, "7" },
-        { System.Numerics.BigInteger.Parse("123456789012345678901234567890"), "123456789012345678901234567890" },
-        { (Half)1.5, "1.5" },
-    };
+        get
+        {
+            return new()
+            {
+                { (sbyte)-5, "-5" },
+                { (byte)5, "5" },
+                { (short)-10, "-10" },
+                { (ushort)10, "10" },
+                { (uint)42, "42" },
+                { ulong.MaxValue, "18446744073709551615" },
+                { Int128.MaxValue, "170141183460469231731687303715884105727" },
+                { (UInt128)7, "7" },
+                { System.Numerics.BigInteger.Parse("123456789012345678901234567890"), "123456789012345678901234567890" },
+                { (Half)1.5, "1.5" },
+            };
+        }
+    }
 
     [Fact]
     public void ShouldEncodeStringKeyedDictionariesOfAnyValueType()

@@ -19,7 +19,13 @@ public sealed record FileUpload(byte[] Content, string FileName, string? MimeTyp
     /// </summary>
     public string MimeType
     {
-      get => _mimeType;
-      init => _mimeType = value ?? DefaultMimeType;
+        get
+        {
+            return _mimeType;
+        }
+        init
+        {
+            _mimeType = value ?? DefaultMimeType;
+        }
     }
 }

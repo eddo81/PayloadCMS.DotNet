@@ -35,7 +35,7 @@ public class PayloadSDK
     /// </param>
     public PayloadSDK(string baseUrl, PayloadSDKConfig? config = null, HttpClient? httpClient = null)
     {
-        _config = config ?? new ();
+        _config = config ?? new();
         _urlBuilder = new UrlBuilder(baseUrl, strictEncoding: _config.StrictEncoding);
         _httpClient = httpClient ?? DefaultHttpClient.Get();
     }

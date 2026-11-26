@@ -48,7 +48,7 @@ public class WhereBuilder
     public WhereBuilder Field(string field, Operator op, object? value)
     {
         var clause = GetOrCreateClause(field);
-        
+
         clause.Set(op, value.ToNode());
 
         return this;
