@@ -405,7 +405,8 @@ revisit, not a decided change.
   `index.ts`'s `request()`, `utilities/buildSearchParams.ts`): it's real client-side behavior in
   the official SDK, but not what its own doc comment claims — `request()` throws for *any* non-2xx
   status, and `findByID`'s catch is unconditional (`if (options.disableErrors) return null`, no
-  status check), so it swallows 401s, 500s, network failures, and non-JSON bodies identically to a
+  status check), so it swallows 401s, 500s, network failures, cancellation, and non-JSON error bodies
+  (not a non-JSON 2xx body: `return response.json()` is not awaited) identically to a
   genuine 404. Copying that verbatim would import a footgun; doing it correctly (404-scoped) means
   diverging from the official semantics anyway, which weakens the case for adding it at all. C#
   also already has an idiomatic equivalent with no new surface needed — catch `PayloadError` and
@@ -415,6 +416,7 @@ revisit, not a decided change.
   nullable return (and a null-check) on every caller. Net: real feature, flawed reference
   implementation, no clean C# translation, existing idiom already covers the use case — not worth
   the added surface. See `TYPESCRIPT_BACKPORT.md` §14 for the full source trace.
+  Measured 2026-11-26 (3.93.0): `payload-sdk-parity/investigations/disable-errors.mjs`.
 - **`Field("id", Operator.Exists, ...)` always returns zero hits — upstream Payload/Mongo-adapter
   limitation, not a client bug** (found 2026-07-30 via the B6 lab). Verified two ways: (1) the raw
   query string our `QueryStringEncoder` produces (`where[id][exists]=true`) is exactly correct —
@@ -430,7 +432,8 @@ revisit, not a decided change.
   fixable client-side; `exists` on `id`/`_id` is effectively non-functional on the Mongo adapter for
   any REST/SDK client, official or not.
 - Custom `Content-Type` set via `SetHeaders()` is dropped in C# (HttpContent owns the header) —
-  edge case with no Payload-relevant consequence; TS would honor it. Documented divergence.
+  edge case with no Payload-relevant consequence; the reference sends it only on a request without a
+  JSON body (it overwrites it for JSON). Documented divergence.
 - `TryConvertInt` truncates `long`/`double` — mirrors loose JS number semantics. Pagination and counts stay `int`; `Exp` became `long` (2026-11-15, `LIBRARY.md` item 33) because a Unix timestamp does not fit after 2038-01-19.
 - **Empty-`where` bulk `Update`/`Delete`: no client-side guard** (decision 2026-07-07, after full
   design discussion — do not re-propose). The server 400 ("Missing 'where' query…") is
