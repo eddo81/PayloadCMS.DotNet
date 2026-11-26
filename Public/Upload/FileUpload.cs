@@ -5,7 +5,7 @@ namespace PayloadCMS.DotNet.Upload;
 /// <summary>
 /// Represents a file to upload to a Payload CMS <c>upload</c> collection.
 /// <para>Pass to the <c>file</c> parameter of <c>PayloadSDK.Create</c>,
-/// <c>PayloadSDK.UpdateById</c>, or <c>PayloadSDK.Update</c>.</para>
+/// <c>PayloadSDK.UpdateById</c> or <c>PayloadSDK.Update</c>, or to <c>RequestConfig.File</c>.</para>
 /// </summary>
 public sealed record FileUpload(byte[] Content, string FileName, string? MimeType = null) : IFileUpload
 {

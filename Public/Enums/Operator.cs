@@ -49,7 +49,7 @@ public enum Operator
     [StringValue("less_than_equal")]
     LessThanEqual,
 
-    /// <summary>Field value matches the given pattern (partial match).</summary>
+    /// <summary>Field value contains every word of the given string, in any order, case-insensitive.</summary>
     [StringValue("like")]
     Like,
 
