@@ -51,6 +51,13 @@ Enums use `[StringValue("...")]` attribute + `EnumExtensions.ToStringValue()` ex
 - **Descriptive variable names** — no single-character or abbreviated names (`idValue` not `id`, `longValue` not `l`)
 - **No switch expressions** — TypeScript has no equivalent; use if/else chains instead
 - **No `or` pattern syntax** — use `||` for multi-type checks to match TS structure
+- **Block bodies** — methods, constructors, properties, accessors and local functions use `{ }`
+  bodies, never `=>`; lambdas are the exception
+- **`.editorconfig` enforcement** (2026-11-26) — `dotnet build` fails on a missing brace, a
+  block-scoped namespace, an expression-bodied member, a private field or property not named
+  `_camelCase`, and any other member, type or constant not in PascalCase; formatting is a warning.
+  Switch expressions, ternaries and `or` patterns are only kept out of editor suggestions; the other
+  rules here rely on review. Files are UTF-8 without a BOM (`.sln` keeps one) and LF in git
 - **Portability** — C# is canonical, so the TS files are no longer the style authority. Code must be expressible in Dart and TS without reinterpretation: no C#-only construct where a plain one does the job, and any step only one language needs is recorded in `PORTING_GUIDE.md`
 - **DTO field access** — use `ContainsKey` + direct indexer (`json["field"]`) to mirror TypeScript's `data['field']` direct access; avoid `TryGetValue` which forces an invented `out var` name. Exception: DateTime fields where `TryParse` requires an `out` parameter — use a field-derived name (`createdAtDate`, `updatedAtDate`)
 - **Comment/XML doc scope** (2026-07-30) — source comments and XML docs describe consumer-facing
@@ -77,7 +84,7 @@ Enums use `[StringValue("...")]` attribute + `EnumExtensions.ToStringValue()` ex
 ## Key Conventions
 - Types under `Internal/` are `internal` (contracts, clauses, utils, upload)
 - Types under `Public/` are `public` (builders, client, models, config, enums); a few of their members are `internal` (`FromJson`, the builders' `Build()`, `QueryBuilder._customParams`)
-- Private fields: underscore prefix (`_field`)
+- Private fields and properties: underscore prefix (`_field`, `_prefix`)
 - Builders return `this` for fluent chaining
 - DTOs are **sealed classes** with `{ get; set; }` properties and defaults — matches TS mutable class + field defaults pattern. `internal static FromJson(JsonObject json)` factory colocated on each class — `internal` because the parsed JSON tree is an implementation detail, not part of the public API. Only the public `Json` properties are converted, via `json.ToDictionary()`.
 - Field reads in DTOs delegate to the `JsonNode?` extensions `TryConvertInt()`, `TryConvertLong()`, `TryConvertString()` and `TryConvertBool()` (`json["page"].TryConvertInt()`), each `null` when the value is not of that JSON kind; both number reads truncate fractions, and `TryConvertInt()` wraps whole numbers outside the `int` range. `Exp` uses `TryConvertLong()`
