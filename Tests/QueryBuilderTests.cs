@@ -1,4 +1,4 @@
-﻿using PayloadCMS.DotNet.Enums;
+using PayloadCMS.DotNet.Enums;
 using PayloadCMS.DotNet.Extensions;
 using PayloadCMS.DotNet.Query;
 

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using PayloadCMS.DotNet.Config;
 
 namespace PayloadCMS.DotNet.Extensions;

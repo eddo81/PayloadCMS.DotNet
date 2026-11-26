@@ -1,4 +1,4 @@
-﻿namespace PayloadCMS.DotNet.Config;
+namespace PayloadCMS.DotNet.Config;
 
 /// <summary>
 /// SDK-wide settings for <see cref="PayloadCMS.DotNet.PayloadSDK"/>.

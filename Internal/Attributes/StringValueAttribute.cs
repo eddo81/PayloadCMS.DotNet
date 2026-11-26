@@ -1,4 +1,4 @@
-﻿namespace PayloadCMS.DotNet.Internal.Attributes;
+namespace PayloadCMS.DotNet.Internal.Attributes;
 
 using System;
 

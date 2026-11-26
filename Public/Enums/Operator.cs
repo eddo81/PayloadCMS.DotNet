@@ -1,4 +1,4 @@
-﻿using PayloadCMS.DotNet.Internal.Attributes;
+using PayloadCMS.DotNet.Internal.Attributes;
 
 namespace PayloadCMS.DotNet.Enums;
 

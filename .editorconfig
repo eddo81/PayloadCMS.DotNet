@@ -3,9 +3,14 @@ root = true
 
 # All files
 [*]
+charset = utf-8
 indent_style = space
 insert_final_newline = true
 trim_trailing_whitespace = true
+
+# Visual Studio writes solution files with a BOM
+[*.sln]
+charset = utf-8-bom
 
 # Markdown: two trailing spaces are a line break
 [*.md]

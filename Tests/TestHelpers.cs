@@ -1,4 +1,4 @@
-﻿namespace Payload.CMS.Tests;
+namespace Payload.CMS.Tests;
 
 internal static class TestHelpers
 {

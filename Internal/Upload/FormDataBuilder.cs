@@ -1,4 +1,4 @@
-﻿using PayloadCMS.DotNet.Internal.Contracts;
+using PayloadCMS.DotNet.Internal.Contracts;
 using System.Net.Http.Headers;
 using PayloadCMS.DotNet.Internal.Utils;
 

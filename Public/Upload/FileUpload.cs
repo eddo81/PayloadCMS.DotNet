@@ -1,4 +1,4 @@
-﻿using PayloadCMS.DotNet.Internal.Contracts;
+using PayloadCMS.DotNet.Internal.Contracts;
 
 namespace PayloadCMS.DotNet.Upload;
 
