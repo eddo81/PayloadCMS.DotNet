@@ -225,7 +225,7 @@ Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?>
 | `slug` | `string` | Collection slug. |
 | `id` | `string` | Document ID. |
 | `data` | `Dictionary<string, object?>` | Fields to update. |
-| `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Draft(true)` to save the edit as a draft version. |
+| `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Draft(true)` to save the edit as a draft version. See [Draft, Trash & Autosave](#draft-trash--autosave). |
 | `file` | `FileUpload?` | Optional replacement file. |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
@@ -291,7 +291,7 @@ Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null,
 |-----------|------|-------------|
 | `slug` | `string` | Collection slug. |
 | `id` | `string` | Document ID. |
-| `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Trash(true)` to permanently delete an already soft-deleted document. |
+| `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Trash(true)` to permanently delete an already soft-deleted document. See [Draft, Trash & Autosave](#draft-trash--autosave). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -1478,6 +1478,8 @@ Inside the callback:
 | `Count()` | `string on, bool value = true` | Include a total count of joined documents. |
 | `Where()` | `string on, Action<WhereBuilder> callback` | Filter joined documents. The callback works like `Where()` on the query. |
 | `Disable()` | `string on` | Omit this join field from the response. |
+
+A call with an empty `on` is ignored, as is a `Sort()` or `SortByDescending()` call with an empty `field`.
 
 #### Example
 ```csharp
