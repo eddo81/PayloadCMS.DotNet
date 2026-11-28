@@ -36,8 +36,7 @@ TestResults/
 # Visual Studio 2015
 .vs/
 nupkg/
-LIBRARY.md
-TYPESCRIPT_BACKPORT.md
+WORKLOG.md
 PROJECT_GUIDELINES.md
 PORTING_GUIDE.md
 .mcp.json
