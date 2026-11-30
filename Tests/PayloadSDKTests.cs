@@ -1137,6 +1137,158 @@ public class PayloadSDKTests
         Assert.False(handler.LastRequest!.Headers.Contains("Authorization"));
     }
 
+    // ── Custom and per-request headers ──────────────────────────
+
+    private const string AnonymousMe = """
+        { "user": null, "collection": "users", "token": "", "exp": 0 }
+        """;
+
+    private static string? HeaderValue(HttpRequestMessage request, string name)
+    {
+        string? value = null;
+
+        if (request.Headers.TryGetValues(name, out var values))
+        {
+            value = string.Join(" | ", values);
+        }
+
+        return value;
+    }
+
+    [Fact]
+    public async Task SetHeaders_SentWithEveryRequest()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetHeaders(new() { ["X-Tenant"] = "acme" });
+        await sdk.Me("users");
+        Assert.Equal("acme", HeaderValue(handler.LastRequest!, "X-Tenant"));
+
+        await sdk.Me("users");
+        Assert.Equal("acme", HeaderValue(handler.LastRequest!, "X-Tenant"));
+    }
+
+    [Fact]
+    public async Task PerRequestHeaders_OverrideCustomHeaders_ForThatRequestOnly()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetHeaders(new() { ["X-A"] = "base", ["X-B"] = "base" });
+        await sdk.Me("users", headers: new() { ["X-B"] = "call", ["X-C"] = "call" });
+
+        Assert.Equal("base", HeaderValue(handler.LastRequest!, "X-A"));
+        Assert.Equal("call", HeaderValue(handler.LastRequest!, "X-B"));
+        Assert.Equal("call", HeaderValue(handler.LastRequest!, "X-C"));
+
+        await sdk.Me("users");
+
+        Assert.Equal("base", HeaderValue(handler.LastRequest!, "X-B"));
+        Assert.Null(HeaderValue(handler.LastRequest!, "X-C"));
+    }
+
+    [Fact]
+    public async Task PerRequestHeaders_MatchNamesCaseInsensitively()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetHeaders(new() { ["X-B"] = "base" });
+        await sdk.Me("users", headers: new() { ["x-b"] = "call" });
+
+        Assert.Equal("call", HeaderValue(handler.LastRequest!, "X-B"));
+    }
+
+    [Fact]
+    public async Task Credential_OverridesCustomAuthorization_WhateverItsCase()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetHeaders(new() { ["authorization"] = "Bearer custom" });
+        sdk.SetJwtAuth(new JwtAuth("tok123"));
+        await sdk.Me("users");
+
+        Assert.Equal("Bearer tok123", HeaderValue(handler.LastRequest!, "Authorization"));
+    }
+
+    [Fact]
+    public async Task PerRequestAuthorization_OverridesCredential_ForThatRequestOnly()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetJwtAuth(new JwtAuth("tok123"));
+        await sdk.Me("users", headers: new() { ["Authorization"] = "Bearer other" });
+        Assert.Equal("Bearer other", HeaderValue(handler.LastRequest!, "Authorization"));
+
+        await sdk.Me("users");
+        Assert.Equal("Bearer tok123", HeaderValue(handler.LastRequest!, "Authorization"));
+    }
+
+    [Fact]
+    public async Task PerRequestAccept_OverridesDefault()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        await sdk.Me("users");
+        Assert.Equal("application/json", HeaderValue(handler.LastRequest!, "Accept"));
+
+        await sdk.Me("users", headers: new() { ["accept"] = "application/json; charset=utf-8" });
+        Assert.Equal("application/json; charset=utf-8", HeaderValue(handler.LastRequest!, "Accept"));
+    }
+
+    [Fact]
+    public async Task CustomAccept_OverridesDefault()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetHeaders(new() { ["accept"] = "application/json; charset=utf-8" });
+        await sdk.Me("users");
+
+        Assert.Equal("application/json; charset=utf-8", HeaderValue(handler.LastRequest!, "Accept"));
+    }
+
+    [Fact]
+    public async Task CustomContentType_DoesNotReplaceTheBodyType()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, """{ "doc": { "id": "1" } }""");
+
+        sdk.SetHeaders(new() { ["Content-Type"] = "text/plain" });
+        await sdk.Create("posts", new() { ["title"] = "x" });
+
+        Assert.Equal("application/json", handler.LastRequest!.Content!.Headers.ContentType!.MediaType);
+    }
+
+    [Fact]
+    public async Task RequestConfig_SendsNoDefaultAccept()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await sdk.Request(new RequestConfig(HttpMethod.Get, "/api/custom"));
+
+        Assert.Null(HeaderValue(handler.LastRequest!, "Accept"));
+    }
+
+    [Fact]
+    public async Task PerRequestContentType_DoesNotReplaceTheBodyType()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, """{ "doc": { "id": "1" } }""");
+
+        await sdk.Create("posts", new() { ["title"] = "x" }, headers: new() { ["Content-Type"] = "text/plain" });
+
+        Assert.Equal("application/json", handler.LastRequest!.Content!.Headers.ContentType!.MediaType);
+    }
+
+    [Fact]
+    public async Task RequestConfigHeaders_OverrideCustomHeadersAndCredential()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        sdk.SetHeaders(new() { ["X-A"] = "base" });
+        sdk.SetJwtAuth(new JwtAuth("tok123"));
+        await sdk.Request(new RequestConfig(HttpMethod.Get, "/api/custom", Headers: new() { ["x-a"] = "call", ["Authorization"] = "Bearer other" }));
+
+        Assert.Equal("call", HeaderValue(handler.LastRequest!, "X-A"));
+        Assert.Equal("Bearer other", HeaderValue(handler.LastRequest!, "Authorization"));
+    }
+
     // ── CancellationToken propagation ───────────────────────────
 
     [Fact]

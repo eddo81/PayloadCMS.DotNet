@@ -2,7 +2,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Config;
 using PayloadCMS.DotNet.Query;
-using PayloadCMS.DotNet.Internal.Contracts;
 using PayloadCMS.DotNet.Internal.Upload;
 using PayloadCMS.DotNet.Internal.Utils;
 using PayloadCMS.DotNet.Models.Auth;
@@ -18,10 +17,9 @@ namespace PayloadCMS.DotNet;
 /// </summary>
 public class PayloadSDK
 {
-    private Dictionary<string, string> _headers = new();
-    private IAuthCredential? _auth = null;
     private readonly PayloadSDKConfig _config;
     private readonly UrlBuilder _urlBuilder;
+    private readonly RequestHeaders _requestHeaders;
     private readonly HttpClient _httpClient;
 
     /// <summary>
@@ -37,36 +35,40 @@ public class PayloadSDK
     {
         _config = config ?? new();
         _urlBuilder = new UrlBuilder(baseUrl, strictEncoding: _config.StrictEncoding);
+        _requestHeaders = new RequestHeaders();
         _httpClient = httpClient ?? DefaultHttpClient.Get();
     }
 
     /// <summary>
     /// Sets the custom headers to include with every request, replacing any set before.
     /// <para>An <c>Authorization</c> header set here is overridden while a credential is set with
-    /// <see cref="SetJwtAuth"/> or <see cref="SetApiKeyAuth"/>.</para>
+    /// <see cref="SetJwtAuth"/> or <see cref="SetApiKeyAuth"/>. Headers passed to a single request
+    /// override these for that request only. Header names are matched case-insensitively.</para>
     /// </summary>
     /// <param name="headers">The custom headers to set.</param>
     public void SetHeaders(Dictionary<string, string> headers)
     {
-        _headers = headers;
+        _requestHeaders.SetHeaders(headers);
     }
 
     /// <summary>
     /// Sets an API key credential for all subsequent requests, replacing any credential set before.
+    /// <para>An <c>Authorization</c> header passed to a single request overrides it for that request only.</para>
     /// </summary>
     /// <param name="auth">The <see cref="ApiKeyAuth"/> credential to use.</param>
     public void SetApiKeyAuth(ApiKeyAuth auth)
     {
-        _auth = auth;
+        _requestHeaders.SetAuth(auth);
     }
 
     /// <summary>
     /// Sets a JWT bearer token credential for all subsequent requests, replacing any credential set before.
+    /// <para>An <c>Authorization</c> header passed to a single request overrides it for that request only.</para>
     /// </summary>
     /// <param name="auth">The <see cref="JwtAuth"/> credential to use.</param>
     public void SetJwtAuth(JwtAuth auth)
     {
-        _auth = auth;
+        _requestHeaders.SetAuth(auth);
     }
 
     /// <summary>
@@ -75,7 +77,7 @@ public class PayloadSDK
     /// </summary>
     public void ClearAuth()
     {
-        _auth = null;
+        _requestHeaders.ClearAuth();
     }
 
     /// <summary>
@@ -84,33 +86,18 @@ public class PayloadSDK
     /// A non-2xx response throws <see cref="PayloadError"/>. A successful response is returned unread:
     /// reading it is left to the caller.</para>
     /// </summary>
-    /// <param name="config">The request options: method, path, and optional body, query and file.</param>
+    /// <param name="config">The request options: method, path, and optional body, query, file and headers.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The successful HTTP response.</returns>
     public async Task<HttpResponseMessage> Request(RequestConfig config, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetPath(config.Path).SetQueryParameters(config.Query).Build();
         var request = new HttpRequestMessage(config.Method, url);
-        var headers = new Dictionary<string, string>();
+        var headers = _requestHeaders.Merge(new RequestHeaders(config.Headers));
         var data = config.Body ?? new Dictionary<string, object?>();
-
-        foreach (var kvp in _headers)
-        {
-            headers[kvp.Key] = kvp.Value;
-        }
-
-        if (_auth != null)
-        {
-            _auth.Apply(headers);
-        }
 
         foreach (var kvp in headers)
         {
-            if (kvp.Key == "Content-Type")
-            {
-                continue;
-            }
-
             request.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
         }
 
@@ -143,36 +130,21 @@ public class PayloadSDK
     /// <param name="url">Fully resolved request URL.</param>
     /// <param name="method">Optional HTTP method; defaults to GET.</param>
     /// <param name="body">Optional request body.</param>
+    /// <param name="headers">Optional headers for this request only.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The parsed JSON object.</returns>
     /// <exception cref="PayloadError">On non-2xx responses.</exception>
     /// <exception cref="JsonException">On a response body that is not a JSON object.</exception>
-    private async Task<JsonObject> Request(string url, HttpMethod? method = null, HttpContent? body = null, CancellationToken cancellationToken = default)
+    private async Task<JsonObject> Request(string url, HttpMethod? method = null, HttpContent? body = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var resolvedMethod = method ?? HttpMethod.Get;
         var request = new HttpRequestMessage(resolvedMethod, url);
-        var headers = new Dictionary<string, string>
-        {
-            ["Accept"] = "application/json",
-        };
+        var resolvedHeaders = _requestHeaders.Merge(new RequestHeaders(headers));
 
-        foreach (var kvp in _headers)
-        {
-            headers[kvp.Key] = kvp.Value;
-        }
+        resolvedHeaders.TryAdd("Accept", "application/json");
 
-        if (_auth != null)
+        foreach (var kvp in resolvedHeaders)
         {
-            _auth.Apply(headers);
-        }
-
-        foreach (var kvp in headers)
-        {
-            if (kvp.Key == "Content-Type")
-            {
-                continue;
-            }
-
             request.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
         }
 
@@ -206,12 +178,13 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> for filtering, sorting, pagination.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A paginated response containing matching documents.</returns>
-    public async Task<PaginatedDocsDTO> Find(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<PaginatedDocsDTO> Find(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = PaginatedDocsDTO.FromJson(json);
 
         return dto;
@@ -224,12 +197,13 @@ public class PayloadSDK
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The document ID.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> for depth, locale, etc.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The requested document.</returns>
-    public async Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment(id).SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
         return dto;
@@ -242,15 +216,16 @@ public class PayloadSDK
     /// <param name="data">The document data to create.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Draft(true)</c> to save as a draft, or <c>Locale</c>.</param>
     /// <param name="file">Optional file for <c>upload</c>-enabled collections.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The created document.</returns>
-    public async Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Post;
         HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         JsonObject doc = new();
 
         if (json.ContainsKey("doc") && json["doc"] is JsonObject value)
@@ -270,12 +245,13 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="query"><see cref="QueryBuilder"/> with <c>Where</c> conditions selecting the documents.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>
     /// The bulk result containing deleted documents. When some documents could not be deleted, the
     /// result is still returned and <see cref="BulkOperationDTO.Errors"/> reports them.
     /// </returns>
-    public async Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, CancellationToken cancellationToken = default)
+    public async Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Delete;
@@ -284,7 +260,7 @@ public class PayloadSDK
 
         try
         {
-            json = await Request(url, method, cancellationToken: cancellationToken);
+            json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         }
         catch (PayloadError error)
         {
@@ -308,14 +284,15 @@ public class PayloadSDK
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The document ID.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Trash(true)</c> to permanently delete an already soft-deleted document (without it, the server can't find a trashed document by ID at all).</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The deleted document.</returns>
-    public async Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment(id).SetQueryParameters(query).Build();
         var method = HttpMethod.Delete;
 
-        var json = await Request(url, method, cancellationToken: cancellationToken);
+        var json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         JsonObject doc = new();
 
         if (json.ContainsKey("doc") && json["doc"] is JsonObject value)
@@ -336,12 +313,13 @@ public class PayloadSDK
     /// <param name="data">The fields to update on matching documents.</param>
     /// <param name="query"><see cref="QueryBuilder"/> with <c>Where</c> conditions selecting the documents.</param>
     /// <param name="file">Optional file for <c>upload</c>-enabled collections.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>
     /// The bulk result containing updated documents. When some documents could not be updated, the
     /// result is still returned and <see cref="BulkOperationDTO.Errors"/> reports them.
     /// </returns>
-    public async Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, QueryBuilder query, FileUpload? file = null, CancellationToken cancellationToken = default)
+    public async Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, QueryBuilder query, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Patch;
@@ -351,7 +329,7 @@ public class PayloadSDK
 
         try
         {
-            json = await Request(url, method, body, cancellationToken);
+            json = await Request(url, method, body, headers, cancellationToken);
         }
         catch (PayloadError error)
         {
@@ -376,15 +354,16 @@ public class PayloadSDK
     /// <param name="data">The fields to update.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Draft(true)</c> to save the edit as a draft version, or <c>Locale</c>.</param>
     /// <param name="file">Optional file for <c>upload</c>-enabled collections.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The updated document.</returns>
-    public async Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment(id).SetQueryParameters(query).Build();
         var method = HttpMethod.Patch;
         HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         JsonObject doc = new();
 
         if (json.ContainsKey("doc") && json["doc"] is JsonObject value)
@@ -402,12 +381,13 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> for filtering.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The total document count.</returns>
-    public async Task<int> Count(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<int> Count(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("count").SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = TotalDocsDTO.FromJson(json);
 
         return dto.TotalDocs;
@@ -420,12 +400,13 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Depth</c>, <c>Locale</c>, <c>Draft(true)</c>, <c>Select</c>, <c>Populate</c>.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The <c>global</c> document.</returns>
-    public async Task<DocumentDTO> FindGlobal(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> FindGlobal(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetGlobal(slug).SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
         return dto;
@@ -437,15 +418,16 @@ public class PayloadSDK
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="data">The fields to update.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Draft(true)</c> to save the edit as a draft version, or <c>Locale</c>.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The updated <c>global</c> document.</returns>
-    public async Task<DocumentDTO> UpdateGlobal(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> UpdateGlobal(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetGlobal(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         JsonObject result = new();
 
         if (json.ContainsKey("result") && json["result"] is JsonObject value)
@@ -463,12 +445,13 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> for filtering, sorting, pagination.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A paginated response containing <c>version</c> documents.</returns>
-    public async Task<PaginatedDocsDTO> FindVersions(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<PaginatedDocsDTO> FindVersions(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("versions").SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = PaginatedDocsDTO.FromJson(json);
 
         return dto;
@@ -481,12 +464,13 @@ public class PayloadSDK
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The <c>version</c> ID.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Depth</c>, <c>Locale</c>, <c>Draft(true)</c>, <c>Select</c>, <c>Populate</c>, <c>Trash(true)</c>.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The <c>version</c> document.</returns>
-    public async Task<DocumentDTO> FindVersionById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> FindVersionById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("versions").AddSegment(id).SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
         return dto;
@@ -498,14 +482,15 @@ public class PayloadSDK
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The <c>version</c> ID to restore.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Depth</c>, <c>Locale</c>, <c>Draft(true)</c>, <c>Populate</c>.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The restored document.</returns>
-    public async Task<DocumentDTO> RestoreVersion(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> RestoreVersion(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("versions").AddSegment(id).SetQueryParameters(query).Build();
         var method = HttpMethod.Post;
 
-        var json = await Request(url, method, cancellationToken: cancellationToken);
+        var json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
         return dto;
@@ -516,12 +501,13 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> for filtering, sorting, pagination.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A paginated response containing <c>version</c> documents.</returns>
-    public async Task<PaginatedDocsDTO> FindGlobalVersions(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<PaginatedDocsDTO> FindGlobalVersions(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetGlobal(slug).AddSegment("versions").SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = PaginatedDocsDTO.FromJson(json);
 
         return dto;
@@ -534,12 +520,13 @@ public class PayloadSDK
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="id">The <c>version</c> ID.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Depth</c>, <c>Locale</c>, <c>Draft(true)</c>, <c>Select</c>, <c>Populate</c>.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The <c>version</c> document.</returns>
-    public async Task<DocumentDTO> FindGlobalVersionById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> FindGlobalVersionById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetGlobal(slug).AddSegment("versions").AddSegment(id).SetQueryParameters(query).Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = DocumentDTO.FromJson(json);
 
         return dto;
@@ -551,14 +538,15 @@ public class PayloadSDK
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="id">The <c>version</c> ID to restore.</param>
     /// <param name="query">Optional <see cref="QueryBuilder"/> — e.g. <c>Depth</c>, <c>Locale</c>, <c>Draft(true)</c>, <c>Populate</c>.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The restored document.</returns>
-    public async Task<DocumentDTO> RestoreGlobalVersion(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+    public async Task<DocumentDTO> RestoreGlobalVersion(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetGlobal(slug).AddSegment("versions").AddSegment(id).SetQueryParameters(query).Build();
         var method = HttpMethod.Post;
 
-        var json = await Request(url, method, cancellationToken: cancellationToken);
+        var json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         JsonObject doc = new();
 
         if (json.ContainsKey("doc") && json["doc"] is JsonObject value)
@@ -578,15 +566,16 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
     /// <param name="data">The login credentials (e.g. <c>{ email, password }</c>).</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The login result containing token, expiration, and user.</returns>
-    public async Task<LoginResultDTO> Login(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+    public async Task<LoginResultDTO> Login(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("login").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         var dto = LoginResultDTO.FromJson(json);
 
         return dto;
@@ -596,12 +585,13 @@ public class PayloadSDK
     /// Retrieves the currently authenticated user.
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The current user with token and session metadata; <c>User</c> is <c>null</c> when not authenticated.</returns>
-    public async Task<MeResultDTO> Me(string slug, CancellationToken cancellationToken = default)
+    public async Task<MeResultDTO> Me(string slug, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("me").Build();
-        var json = await Request(url, cancellationToken: cancellationToken);
+        var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = MeResultDTO.FromJson(json);
 
         return dto;
@@ -613,14 +603,15 @@ public class PayloadSDK
     /// The previous token stays valid until it expires.</para>
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The new token, expiration, and user.</returns>
-    public async Task<RefreshResultDTO> RefreshToken(string slug, CancellationToken cancellationToken = default)
+    public async Task<RefreshResultDTO> RefreshToken(string slug, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("refresh-token").Build();
         var method = HttpMethod.Post;
 
-        var json = await Request(url, method, cancellationToken: cancellationToken);
+        var json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         var dto = RefreshResultDTO.FromJson(json);
 
         return dto;
@@ -631,15 +622,16 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
     /// <param name="data">The request data (e.g. <c>{ email }</c>).</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A message confirming the request was processed.</returns>
-    public async Task<MessageDTO> ForgotPassword(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+    public async Task<MessageDTO> ForgotPassword(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("forgot-password").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         var dto = MessageDTO.FromJson(json);
 
         return dto;
@@ -650,15 +642,16 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
     /// <param name="data">The reset data (e.g. <c>{ token, password }</c>).</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The user document and optional new token.</returns>
-    public async Task<ResetPasswordResultDTO> ResetPassword(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+    public async Task<ResetPasswordResultDTO> ResetPassword(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("reset-password").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         var dto = ResetPasswordResultDTO.FromJson(json);
 
         return dto;
@@ -669,14 +662,15 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
     /// <param name="token">The email verification token.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A message confirming the verification result.</returns>
-    public async Task<MessageDTO> VerifyEmail(string slug, string token, CancellationToken cancellationToken = default)
+    public async Task<MessageDTO> VerifyEmail(string slug, string token, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("verify").AddSegment(token).Build();
         var method = HttpMethod.Post;
 
-        var json = await Request(url, method, cancellationToken: cancellationToken);
+        var json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         var dto = MessageDTO.FromJson(json);
 
         return dto;
@@ -687,14 +681,15 @@ public class PayloadSDK
     /// <para>To clear this SDK instance's credential call <see cref="ClearAuth"/> afterwards.</para>
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A message confirming the logout.</returns>
-    public async Task<MessageDTO> Logout(string slug, CancellationToken cancellationToken = default)
+    public async Task<MessageDTO> Logout(string slug, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("logout").Build();
         var method = HttpMethod.Post;
 
-        var json = await Request(url, method, cancellationToken: cancellationToken);
+        var json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         var dto = MessageDTO.FromJson(json);
 
         return dto;
@@ -705,15 +700,16 @@ public class PayloadSDK
     /// </summary>
     /// <param name="slug">The <c>auth</c>-enabled <c>collection</c> slug.</param>
     /// <param name="data">The request data (e.g. <c>{ email }</c>).</param>
+    /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>A message confirming the unlock.</returns>
-    public async Task<MessageDTO> Unlock(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+    public async Task<MessageDTO> Unlock(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("unlock").Build();
         var method = HttpMethod.Post;
         var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, cancellationToken);
+        var json = await Request(url, method, body, headers, cancellationToken);
         var dto = MessageDTO.FromJson(json);
 
         return dto;

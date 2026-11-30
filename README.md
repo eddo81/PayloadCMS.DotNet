@@ -73,13 +73,14 @@ The SDK provides methods for reading, creating, updating, and deleting documents
 Retrieves a paginated list of documents.
 
 ```csharp
-Task<PaginatedDocsDTO> Find(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<PaginatedDocsDTO> Find(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Collection slug. |
 | `query` | `QueryBuilder?` | Optional query parameters (where, sort, limit, etc.). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -102,7 +103,7 @@ PaginatedDocsDTO result = await sdk.Find("posts");
 Retrieves a single document by ID.
 
 ```csharp
-Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
@@ -110,6 +111,7 @@ Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, C
 | `slug` | `string` | Collection slug. |
 | `id` | `string` | Document ID. |
 | `query` | `QueryBuilder?` | Optional query parameters. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -129,13 +131,14 @@ DocumentDTO document = await sdk.FindById("posts", "123");
 Returns the total count of documents matching an optional query.
 
 ```csharp
-Task<int> Count(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<int> Count(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Collection slug. |
 | `query` | `QueryBuilder?` | Optional query parameters to filter the count. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -150,7 +153,7 @@ int total = await sdk.Count("posts");
 Creates a new document. Supports file uploads on upload-enabled collections.
 
 ```csharp
-Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
@@ -159,6 +162,7 @@ Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBui
 | `data` | `Dictionary<string, object?>` | Document data. |
 | `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Locale()`, `Depth()`, `Limit()` etc. |
 | `file` | `FileUpload?` | Optional file to upload (for upload-enabled collections). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -217,7 +221,7 @@ DocumentDTO document = await sdk.Create("media", data, file: file);
 Updates a single document by ID. Supports file replacement.
 
 ```csharp
-Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?> data, QueryBuilder? query = null, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
@@ -227,6 +231,7 @@ Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?>
 | `data` | `Dictionary<string, object?>` | Fields to update. |
 | `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Draft(true)` to save the edit as a draft version. See [Draft, Trash & Autosave](#draft-trash--autosave). |
 | `file` | `FileUpload?` | Optional replacement file. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -246,7 +251,7 @@ DocumentDTO document = await sdk.UpdateById("posts", "123", data);
 Bulk-updates all documents matching a query. Supports file uploads. If some documents cannot be updated the operation does not throw: `Docs` carries those that were written, `Errors` the rest.
 
 ```csharp
-Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, QueryBuilder query, FileUpload? file = null, CancellationToken cancellationToken = default)
+Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, QueryBuilder query, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
@@ -255,6 +260,7 @@ Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, Que
 | `data` | `Dictionary<string, object?>` | Fields to update on all matching documents. |
 | `query` | `QueryBuilder` | Query to select documents to update. |
 | `file` | `FileUpload?` | Optional file to upload. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -284,7 +290,7 @@ if (result.Errors.Count > 0)
 Deletes a single document by ID.
 
 ```csharp
-Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
@@ -292,6 +298,7 @@ Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null,
 | `slug` | `string` | Collection slug. |
 | `id` | `string` | Document ID. |
 | `query` | `QueryBuilder?` | Optional write-time query parameters — e.g. `Trash(true)` to permanently delete an already soft-deleted document. See [Draft, Trash & Autosave](#draft-trash--autosave). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -306,13 +313,14 @@ DocumentDTO document = await sdk.DeleteById("posts", "123");
 Bulk-deletes all documents matching a query. As with `Update()`, a partial failure returns the result rather than throwing.
 
 ```csharp
-Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, CancellationToken cancellationToken = default)
+Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Collection slug. |
 | `query` | `QueryBuilder` | Query to select documents to delete. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -453,7 +461,7 @@ await sdk.UpdateById("posts", "123", data, query);
 Retrieves a global document.
 
 ```csharp
-Task<DocumentDTO> FindGlobal(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> FindGlobal(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -473,7 +481,7 @@ DocumentDTO localized = await sdk.FindGlobal("site-settings", query);
 Updates a global document.
 
 ```csharp
-Task<DocumentDTO> UpdateGlobal(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> UpdateGlobal(string slug, Dictionary<string, object?> data, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -492,7 +500,7 @@ DocumentDTO document = await sdk.UpdateGlobal("site-settings", data);
 
 Payload CMS supports several authentication mechanisms, and this library provides the corresponding tools for configuring authentication on outgoing requests. Authentication is set with `SetApiKeyAuth()` or `SetJwtAuth()`, and removed with `ClearAuth()`.
 
-For authentication mechanisms not directly covered by the SDK, use `SetHeaders()` to supply the required headers.
+For authentication mechanisms not directly covered by the SDK, use `SetHeaders()` to supply the required headers. To authenticate a single request differently, pass an `Authorization` header to that request (see [Per-request headers](#per-request-headers)).
 
 ### API key
 
@@ -576,18 +584,48 @@ void SetHeaders(Dictionary<string, string> headers)
 |-----------|------|-------------|
 | `headers` | `Dictionary<string, string>` | Headers to include with every subsequent request. |
 
+An `Authorization` header set here is overridden while a credential is set with `SetJwtAuth()` or `SetApiKeyAuth()`. Header names are matched case-insensitively.
+
+### Per-request headers
+
+Every request method takes an optional `headers` argument (for `Request()`, `RequestConfig.Headers`). These headers are sent with that request only: the SDK's custom headers and credential are not changed.
+
+On a header name they share, later sources replace earlier ones, matched case-insensitively:
+
+1. `Accept: application/json` (all methods except `Request()`)
+2. Custom headers set with `SetHeaders()`
+3. The credential set with `SetJwtAuth()` or `SetApiKeyAuth()`
+4. The request's own `headers`
+
+`Content-Type` is always set by the request body and cannot be overridden.
+
+#### Example
+```csharp
+sdk.SetHeaders(new Dictionary<string, string> { ["X-Tenant"] = "acme" });
+
+// One request for another tenant, as another user; the next request is back to the defaults.
+PaginatedDocsDTO result = await sdk.Find("posts", headers: new Dictionary<string, string>
+{
+    ["X-Tenant"] = "globex",
+    ["Authorization"] = $"Bearer {otherUserToken}",
+});
+```
+
+Because nothing is stored, one `PayloadSDK` instance shared by concurrent work can send different headers or credentials per request.
+
 ### Login
 
 Authenticates a user and returns a JWT token.
 
 ```csharp
-Task<LoginResultDTO> Login(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+Task<LoginResultDTO> Login(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
 | `data` | `Dictionary<string, object?>` | Credentials (e.g. `{ email, password }`). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -613,12 +651,13 @@ LoginResultDTO result = await sdk.Login("users", data);
 Retrieves the currently authenticated user.
 
 ```csharp
-Task<MeResultDTO> Me(string slug, CancellationToken cancellationToken = default)
+Task<MeResultDTO> Me(string slug, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -639,12 +678,13 @@ MeResultDTO me = await sdk.Me("users");
 Refreshes the current JWT token.
 
 ```csharp
-Task<RefreshResultDTO> RefreshToken(string slug, CancellationToken cancellationToken = default)
+Task<RefreshResultDTO> RefreshToken(string slug, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -663,13 +703,14 @@ RefreshResultDTO result = await sdk.RefreshToken("users");
 Initiates the forgot-password flow.
 
 ```csharp
-Task<MessageDTO> ForgotPassword(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+Task<MessageDTO> ForgotPassword(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
 | `data` | `Dictionary<string, object?>` | Credentials (e.g. `{ email }`). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -691,13 +732,14 @@ MessageDTO result = await sdk.ForgotPassword("users", data);
 Completes a password reset using a reset token.
 
 ```csharp
-Task<ResetPasswordResultDTO> ResetPassword(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+Task<ResetPasswordResultDTO> ResetPassword(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
 | `data` | `Dictionary<string, object?>` | Reset data (e.g. `{ token, password }`). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -721,13 +763,14 @@ ResetPasswordResultDTO result = await sdk.ResetPassword("users", data);
 Verifies a user's email address.
 
 ```csharp
-Task<MessageDTO> VerifyEmail(string slug, string token, CancellationToken cancellationToken = default)
+Task<MessageDTO> VerifyEmail(string slug, string token, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
 | `token` | `string` | Email verification token. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -744,12 +787,13 @@ MessageDTO result = await sdk.VerifyEmail("users", "verification-token");
 Logs out the currently authenticated user.
 
 ```csharp
-Task<MessageDTO> Logout(string slug, CancellationToken cancellationToken = default)
+Task<MessageDTO> Logout(string slug, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -766,13 +810,14 @@ MessageDTO result = await sdk.Logout("users");
 Unlocks a user account that has been locked due to failed login attempts.
 
 ```csharp
-Task<MessageDTO> Unlock(string slug, Dictionary<string, object?> data, CancellationToken cancellationToken = default)
+Task<MessageDTO> Unlock(string slug, Dictionary<string, object?> data, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `slug` | `string` | Auth-enabled collection slug. |
 | `data` | `Dictionary<string, object?>` | Credentials (e.g. `{ email }`). |
+| `headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 | `cancellationToken` | `CancellationToken` | Optional cancellation token. |
 
 #### Example
@@ -796,7 +841,7 @@ MessageDTO result = await sdk.Unlock("users", data);
 Retrieves a paginated list of versions for a collection.
 
 ```csharp
-Task<PaginatedDocsDTO> FindVersions(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<PaginatedDocsDTO> FindVersions(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -811,7 +856,7 @@ PaginatedDocsDTO result = await sdk.FindVersions("posts");
 Retrieves a single version by ID.
 
 ```csharp
-Task<DocumentDTO> FindVersionById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> FindVersionById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -832,7 +877,7 @@ DocumentDTO trashed = await sdk.FindVersionById("posts", "version-id", query);
 Restores a collection document to a specific version.
 
 ```csharp
-Task<DocumentDTO> RestoreVersion(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> RestoreVersion(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -847,7 +892,7 @@ DocumentDTO document = await sdk.RestoreVersion("posts", "version-id");
 Retrieves a paginated list of versions for a global.
 
 ```csharp
-Task<PaginatedDocsDTO> FindGlobalVersions(string slug, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<PaginatedDocsDTO> FindGlobalVersions(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -862,7 +907,7 @@ PaginatedDocsDTO result = await sdk.FindGlobalVersions("site-settings");
 Retrieves a single global version by ID.
 
 ```csharp
-Task<DocumentDTO> FindGlobalVersionById(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> FindGlobalVersionById(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -877,7 +922,7 @@ DocumentDTO document = await sdk.FindGlobalVersionById("site-settings", "version
 Restores a global document to a specific version.
 
 ```csharp
-Task<DocumentDTO> RestoreGlobalVersion(string slug, string id, QueryBuilder? query = null, CancellationToken cancellationToken = default)
+Task<DocumentDTO> RestoreGlobalVersion(string slug, string id, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 #### Example
@@ -952,7 +997,8 @@ new RequestConfig(
     Path: string path,
     Body: Dictionary<string, object?>? body = null,
     Query: QueryBuilder? query = null,
-    File: FileUpload? file = null
+    File: FileUpload? file = null,
+    Headers: Dictionary<string, string>? headers = null
 )
 ```
 
@@ -963,6 +1009,7 @@ new RequestConfig(
 | `Body` | `Dictionary<string, object?>?` | Optional JSON request body. |
 | `Query` | `QueryBuilder?` | Optional query parameters. |
 | `File` | `FileUpload?` | Optional file. When set, the request is sent as multipart, with `Body` as its data. See [File Uploads](#file-uploads). |
+| `Headers` | `Dictionary<string, string>?` | Optional headers for this request only. See [Per-request headers](#per-request-headers). |
 
 
 ## Querying
