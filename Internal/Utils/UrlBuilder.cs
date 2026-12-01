@@ -16,12 +16,12 @@ internal class UrlBuilder
     /// <summary>
     /// Creates a new <see cref="UrlBuilder"/>.
     /// </summary>
-    /// <param name="baseUrl">The base URL of the Payload CMS instance (e.g. <c>https://cms.example.com</c>).</param>
+    /// <param name="baseUrl">The base URL of the Payload CMS instance (e.g. <c>https://cms.example.com</c>).
+    /// Trailing slashes are removed; it is not otherwise parsed or validated, as in the official SDK.</param>
     /// <param name="strictEncoding">Percent-encode brackets and commas in query strings; <c>false</c> leaves [, ] and , literal.</param>
-    /// <exception cref="Exception">If the base URL is malformed.</exception>
     public UrlBuilder(string baseUrl, bool strictEncoding)
     {
-        _baseUrl = NormalizeUrl(baseUrl);
+        _baseUrl = baseUrl.TrimEnd('/');
         _encoder = new QueryStringEncoder(strictEncoding: strictEncoding);
     }
 
@@ -58,29 +58,6 @@ internal class UrlBuilder
     public Endpoint SetPath(string path)
     {
         return new Endpoint($"{_baseUrl}{path}", _encoder);
-    }
-
-    /// <summary>
-    /// Validates and normalizes a base URL string.
-    /// <para>Strips trailing slashes to prevent double-slash
-    /// paths when building endpoint URLs.</para>
-    /// </summary>
-    /// <param name="url">The raw base URL to normalize.</param>
-    /// <returns>The normalized URL without a trailing slash.</returns>
-    /// <exception cref="Exception">If the URL is malformed.</exception>
-    private string NormalizeUrl(string url)
-    {
-        try
-        {
-            var urlString = new Uri(url).ToString();
-            var normalized = urlString.TrimEnd('/');
-
-            return normalized;
-        }
-        catch (Exception error)
-        {
-            throw new Exception($"Invalid base URL: {url}", error);
-        }
     }
 
     /// <summary>

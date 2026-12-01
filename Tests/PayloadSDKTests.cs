@@ -1375,6 +1375,19 @@ public class PayloadSDKTests
         Assert.Equal($"/api/posts/{expected}", handler.LastRequest!.RequestUri!.AbsolutePath);
     }
 
+    [Theory]
+    [InlineData("http://localhost:3000/")]
+    [InlineData("http://localhost:3000///")]
+    public async Task BaseUrl_TrailingSlashes_AreTrimmed(string baseUrl)
+    {
+        var handler = new MockHandler(HttpStatusCode.OK, "{}");
+        var sdk = new PayloadSDK(baseUrl, httpClient: new HttpClient(handler));
+
+        await sdk.Find("posts");
+
+        Assert.Equal("http://localhost:3000/api/posts", handler.LastRequest!.RequestUri!.AbsoluteUri);
+    }
+
     // ── Redirects ───────────────────────────────────────────────
 
     [Fact]
