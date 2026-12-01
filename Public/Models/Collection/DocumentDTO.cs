@@ -37,7 +37,8 @@ public sealed class DocumentDTO
         {
             dto.Id = idValue;
         }
-        else if (json.ContainsKey("id") && json["id"]?.GetValueKind() == JsonValueKind.Number)
+
+        if (json.ContainsKey("id") && json["id"]?.GetValueKind() == JsonValueKind.Number)
         {
             // Postgres/SQLite adapters return numeric ids — normalize to string.
             dto.Id = Convert.ToString(json["id"].ToClr(), CultureInfo.InvariantCulture)!;

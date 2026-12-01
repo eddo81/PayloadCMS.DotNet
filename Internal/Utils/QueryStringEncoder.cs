@@ -97,9 +97,12 @@ internal class QueryStringEncoder
         foreach (var (key, value) in obj)
         {
             // Build the current key path, preserving bracket notation.
-            var encodedKey = string.IsNullOrEmpty(parentKey)
-                ? SafeEncode(key)
-                : Bracket(parentKey, SafeEncode(key));
+            var encodedKey = SafeEncode(key);
+
+            if (!string.IsNullOrEmpty(parentKey))
+            {
+                encodedKey = Bracket(parentKey, encodedKey);
+            }
 
             // A null keeps its key and renders as an empty value. Dropping it would remove the
             // filter and return more documents than the caller asked for.
