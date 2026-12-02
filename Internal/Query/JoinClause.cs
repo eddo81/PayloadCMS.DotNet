@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace PayloadCMS.DotNet.Internal;
+namespace PayloadCMS.DotNet.Internal.Query;
 
 /// <summary>
 /// Accumulates join-scoped operations for a single <c>Join Field</c>.

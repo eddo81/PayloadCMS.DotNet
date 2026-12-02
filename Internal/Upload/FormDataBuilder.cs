@@ -1,6 +1,6 @@
 using PayloadCMS.DotNet.Internal.Contracts;
 using System.Net.Http.Headers;
-using PayloadCMS.DotNet.Internal.Utils;
+using PayloadCMS.DotNet.Internal.Extensions;
 
 namespace PayloadCMS.DotNet.Internal.Upload;
 

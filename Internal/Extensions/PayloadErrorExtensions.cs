@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
 /// Helpers for interpreting the response body carried by a <see cref="PayloadError"/>.

@@ -8,6 +8,7 @@ using PayloadCMS.DotNet;
 using PayloadCMS.DotNet.Config;
 using PayloadCMS.DotNet.Enums;
 using PayloadCMS.DotNet.Extensions;
+using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Internal.Utils;
 using PayloadCMS.DotNet.Query;
 using PayloadCMS.DotNet.Upload;

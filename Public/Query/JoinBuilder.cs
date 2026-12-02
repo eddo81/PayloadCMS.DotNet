@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Internal;
+using PayloadCMS.DotNet.Internal.Query;
 
 namespace PayloadCMS.DotNet.Query;
 

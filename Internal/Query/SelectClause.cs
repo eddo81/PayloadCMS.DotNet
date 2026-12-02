@@ -1,11 +1,11 @@
 using System.Text.Json.Nodes;
 
-namespace PayloadCMS.DotNet.Internal;
+namespace PayloadCMS.DotNet.Internal.Query;
 
 /// <summary>
 /// Represents a single field path in a <c>select</c> clause,
 /// targeting either inclusion (<c>true</c>) or exclusion (<c>false</c>).
-/// <para>Used internally by <see cref="PayloadCMS.DotNet.Query.SelectBuilder"/>.</para>
+/// <para>Used internally by <see cref="SelectBuilder"/>.</para>
 /// </summary>
 internal class SelectClause
 {

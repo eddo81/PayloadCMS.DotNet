@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Internal.Utils;
+using PayloadCMS.DotNet.Internal.Extensions;
 
 namespace PayloadCMS.DotNet.Models.Errors;
 

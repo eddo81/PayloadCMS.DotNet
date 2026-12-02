@@ -1,7 +1,7 @@
 using PayloadCMS.DotNet.Internal.Attributes;
 using System.Reflection;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Extensions;
 internal static class EnumExtensions
 {
     public static string ToStringValue(this Enum value)

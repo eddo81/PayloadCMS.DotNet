@@ -1,12 +1,13 @@
 using System.Text.Json.Nodes;
+using PayloadCMS.DotNet.Query;
 
-namespace PayloadCMS.DotNet.Query;
+namespace PayloadCMS.DotNet.Internal.Query;
 
 /// <summary>
 /// Builds the fields to return for related documents, collection by collection.
 /// <para>Used through <see cref="QueryBuilder.Populate"/>.</para>
 /// </summary>
-public class PopulateBuilder
+internal class PopulateBuilder
 {
     private readonly Dictionary<string, SelectBuilder> _masks = new Dictionary<string, SelectBuilder>();
 

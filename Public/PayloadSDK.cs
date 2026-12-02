@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Config;
 using PayloadCMS.DotNet.Query;
 using PayloadCMS.DotNet.Internal.Upload;
+using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Internal.Utils;
 using PayloadCMS.DotNet.Models.Auth;
 using PayloadCMS.DotNet.Models.Collection;

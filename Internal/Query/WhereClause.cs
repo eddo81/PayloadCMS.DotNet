@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Internal.Utils;
+using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Enums;
 
-namespace PayloadCMS.DotNet.Internal;
+namespace PayloadCMS.DotNet.Internal.Query;
 
 /// <summary>
 /// The operators applied to one field of a <c>where</c> level.

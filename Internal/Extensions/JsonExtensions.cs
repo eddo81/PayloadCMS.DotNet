@@ -4,8 +4,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using PayloadCMS.DotNet.Internal.Utils;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
 /// Handles JSON serialization and deserialization at the HTTP boundary.

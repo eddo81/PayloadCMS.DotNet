@@ -1,13 +1,13 @@
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Internal;
+using PayloadCMS.DotNet.Query;
 
-namespace PayloadCMS.DotNet.Query;
+namespace PayloadCMS.DotNet.Internal.Query;
 
 /// <summary>
 /// Builds the list of fields to return with, or leave out of, each document.
 /// <para>Used through <see cref="QueryBuilder.Select"/> and <see cref="QueryBuilder.Exclude"/>.</para>
 /// </summary>
-public class SelectBuilder
+internal class SelectBuilder
 {
     private readonly List<SelectClause> _clauses = new();
 
