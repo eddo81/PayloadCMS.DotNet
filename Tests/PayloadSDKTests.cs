@@ -540,7 +540,7 @@ public class PayloadSDKTests
 
         var result = await sdk.Count("posts");
 
-        Assert.Equal(42, result);
+        Assert.Equal(42, result.TotalDocs);
     }
 
     // ── FindGlobal ──────────────────────────────────────────────

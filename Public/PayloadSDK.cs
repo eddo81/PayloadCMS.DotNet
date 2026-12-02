@@ -383,14 +383,14 @@ public class PayloadSDK
     /// <param name="query">Optional <see cref="QueryBuilder"/> for filtering.</param>
     /// <param name="headers">Optional headers for this request only. They override the custom headers and the credential on any name they share, matched case-insensitively.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
-    /// <returns>The total document count.</returns>
-    public async Task<int> Count(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
+    /// <returns>A <see cref="TotalDocsDTO"/> holding the total document count.</returns>
+    public async Task<TotalDocsDTO> Count(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("count").SetQueryParameters(query).Build();
         var json = await Request(url, headers: headers, cancellationToken: cancellationToken);
         var dto = TotalDocsDTO.FromJson(json);
 
-        return dto.TotalDocs;
+        return dto;
     }
 
     /// <summary>

@@ -277,7 +277,7 @@ public class ResponseInvariantTests
     {
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, body);
 
-        Assert.Equal(expected, await sdk.Count("posts"));
+        Assert.Equal(expected, (await sdk.Count("posts")).TotalDocs);
     }
 
     // ── doc / result unwrapping ─────────────────────────────────

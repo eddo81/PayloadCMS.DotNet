@@ -128,10 +128,10 @@ DocumentDTO document = await sdk.FindById("posts", "123");
 
 ### Count
 
-Returns the total count of documents matching an optional query.
+Returns the total count of documents matching an optional query, as a [`TotalDocsDTO`](#totaldocsdto).
 
 ```csharp
-Task<int> Count(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
+Task<TotalDocsDTO> Count(string slug, QueryBuilder? query = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
 ```
 
 | Parameter | Type | Description |
@@ -143,9 +143,9 @@ Task<int> Count(string slug, QueryBuilder? query = null, Dictionary<string, stri
 
 #### Example
 ```csharp
-int total = await sdk.Count("posts");
+TotalDocsDTO result = await sdk.Count("posts");
 
-// total — 42
+// result.TotalDocs — 42
 ```
 
 ### Create
@@ -1636,6 +1636,14 @@ Returned by paginated read operations (`Find()`, `FindVersions()`, `FindGlobalVe
 | `HasPrevPage` | `bool` | Whether a previous page exists. |
 | `NextPage` | `int?` | Next page number. |
 | `PrevPage` | `int?` | Previous page number. |
+
+### TotalDocsDTO
+
+Returned by `Count()`.
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `TotalDocs` | `int` | Total matching documents. |
 
 ### BulkOperationDTO
 
