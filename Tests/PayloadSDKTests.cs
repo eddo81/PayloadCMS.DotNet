@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Numerics;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using PayloadCMS.DotNet;
 using PayloadCMS.DotNet.Config;
 using PayloadCMS.DotNet.Enums;
@@ -95,6 +96,21 @@ public class PayloadSDKTests
         var config = new PayloadSDKConfig { StrictEncoding = false };
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, OnePageOfPosts, config);
 
+        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "foo"));
+        await sdk.Find("posts", query);
+
+        Assert.Contains("where[title][equals]=foo", handler.LastRequest!.RequestUri!.OriginalString);
+    }
+
+    [Fact]
+    public async Task AddPayloadSDK_OptionsDelegate_IsApplied()
+    {
+        var handler = new MockHandler(HttpStatusCode.OK, OnePageOfPosts);
+        var services = new ServiceCollection();
+        services.AddPayloadSDK("http://localhost:3000", options => options.StrictEncoding = false, new HttpClient(handler));
+
+        // The registered factory ignores the provider, so no container is needed.
+        var sdk = (PayloadSDK)services.Single().ImplementationFactory!(null!);
         var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "foo"));
         await sdk.Find("posts", query);
 

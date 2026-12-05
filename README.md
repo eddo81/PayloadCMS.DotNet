@@ -27,15 +27,12 @@ var sdk = new PayloadSDK(baseUrl: "http://localhost:3000");
 
 ```csharp
 // Program.cs
-using PayloadCMS.DotNet.Config;
 using PayloadCMS.DotNet.Extensions;
 
 builder.Services.AddPayloadSDK(baseUrl: "https://cms.example.com");
 
-// Or with SDK configuration:
-var config = new PayloadSDKConfig { StrictEncoding = false };
-
-builder.Services.AddPayloadSDK(baseUrl: "https://cms.example.com", config: config);
+// Or with SDK configuration, set inline:
+builder.Services.AddPayloadSDK(baseUrl: "https://cms.example.com", options: options => options.StrictEncoding = false);
 
 // Or with your own HttpClient (e.g. for a proxy or client certificate):
 var handler = new SocketsHttpHandler { UseCookies = false, Proxy = new System.Net.WebProxy("http://proxy:8080") };
