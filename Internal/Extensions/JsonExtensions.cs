@@ -122,12 +122,12 @@ internal static class JsonExtensions
     }
 
     /// <summary>
-    /// Converts a JSON tree into native CLR values.
+    /// Converts a JSON tree into plain .NET values.
     /// </summary>
     /// <param name="node">The tree to convert.</param>
     /// <returns>A <c>Dictionary</c>, <c>List</c>, <c>string</c>, number (<c>int</c>, <c>long</c> or
     /// <c>double</c>, the first that fits), <c>bool</c> or <c>null</c>.</returns>
-    internal static object? ToClr(this JsonNode? node)
+    internal static object? ToPlainValue(this JsonNode? node)
     {
         if (node is JsonObject obj)
         {
@@ -135,7 +135,7 @@ internal static class JsonExtensions
 
             foreach (var (key, child) in obj)
             {
-                dict[key] = child.ToClr();
+                dict[key] = child.ToPlainValue();
             }
 
             return dict;
@@ -147,7 +147,7 @@ internal static class JsonExtensions
 
             foreach (var item in array)
             {
-                list.Add(item.ToClr());
+                list.Add(item.ToPlainValue());
             }
 
             return list;
@@ -192,10 +192,10 @@ internal static class JsonExtensions
     /// Converts a JSON object into a <c>Dictionary&lt;string, object?&gt;</c> of native CLR values.
     /// </summary>
     /// <param name="node">The object to convert.</param>
-    /// <returns>The dictionary; see <see cref="ToClr(JsonNode?)"/> for the value types.</returns>
+    /// <returns>The dictionary; see <see cref="ToPlainValue(JsonNode?)"/> for the value types.</returns>
     internal static Dictionary<string, object?> ToDictionary(this JsonObject node)
     {
-        return (Dictionary<string, object?>)node.ToClr()!;
+        return (Dictionary<string, object?>)node.ToPlainValue()!;
     }
 
     // -------------------------------------------------------------------------

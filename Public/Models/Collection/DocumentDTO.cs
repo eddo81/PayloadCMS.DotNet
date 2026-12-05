@@ -41,7 +41,7 @@ public sealed class DocumentDTO
         if (json.ContainsKey("id") && json["id"]?.GetValueKind() == JsonValueKind.Number)
         {
             // Postgres/SQLite adapters return numeric ids — normalize to string.
-            dto.Id = Convert.ToString(json["id"].ToClr(), CultureInfo.InvariantCulture)!;
+            dto.Id = Convert.ToString(json["id"].ToPlainValue(), CultureInfo.InvariantCulture)!;
         }
 
         if (json.ContainsKey("createdAt") && json["createdAt"].TryConvertString() is string createdAtString && createdAtString != "" && DateTime.TryParse(createdAtString, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime createdAtDate))

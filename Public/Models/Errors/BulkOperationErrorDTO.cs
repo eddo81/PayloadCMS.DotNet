@@ -29,7 +29,7 @@ public sealed class BulkOperationErrorDTO
         if (json.ContainsKey("id") && json["id"]?.GetValueKind() == JsonValueKind.Number)
         {
             // Postgres/SQLite adapters return numeric ids — normalize to string.
-            dto.Id = Convert.ToString(json["id"].ToClr(), CultureInfo.InvariantCulture)!;
+            dto.Id = Convert.ToString(json["id"].ToPlainValue(), CultureInfo.InvariantCulture)!;
         }
 
         if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)

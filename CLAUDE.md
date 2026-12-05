@@ -33,7 +33,8 @@ since 2026-11-19 (`WORKLOG.md` item 37).
 ## Code Style
 - **`.editorconfig` enforcement** (2026-11-26) — `dotnet build` fails on a missing brace, a
   block-scoped namespace, an expression-bodied member, a private field or property not named
-  `_camelCase`, and any other member, type or constant not in PascalCase; formatting is a warning.
+  `_camelCase`, any other member, type or constant not in PascalCase, and a namespace under `Internal/`
+  that does not match its folder (2026-12-05); formatting is a warning.
   Switch expressions, ternaries and `or` patterns are only kept out of editor suggestions; the
   rules in `PORTING_GUIDE.md` §2 rely on review. Files are UTF-8 without a BOM (`.sln` keeps one)
   and LF in git
