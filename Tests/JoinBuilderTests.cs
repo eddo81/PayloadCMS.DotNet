@@ -1,5 +1,5 @@
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 namespace Payload.CMS.Tests;
 

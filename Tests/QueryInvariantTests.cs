@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Net;
 using System.Numerics;
 using System.Text.Json;
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Query;
 
 namespace Payload.CMS.Tests;
 

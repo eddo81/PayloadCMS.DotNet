@@ -1,4 +1,4 @@
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 namespace Payload.CMS.Tests;
 

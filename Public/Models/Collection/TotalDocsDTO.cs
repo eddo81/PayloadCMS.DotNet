@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
 
-namespace PayloadCMS.DotNet.Models.Collection;
+namespace PayloadCMS.DotNet.Public.Models.Collection;
 
 /// <summary>
 /// Represents a total document count from a Payload CMS collection.

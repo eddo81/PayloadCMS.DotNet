@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Query;
 
-namespace PayloadCMS.DotNet.Query;
+namespace PayloadCMS.DotNet.Public.Query;
 
 /// <summary>
 /// Fluent builder for Payload CMS REST API query parameters.

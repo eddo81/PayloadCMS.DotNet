@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
-namespace PayloadCMS.DotNet.Models.Auth;
+namespace PayloadCMS.DotNet.Public.Models.Auth;
 
 /// <summary>
 /// Represents a simple message response from Payload CMS.

@@ -1,15 +1,15 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Config;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Config;
+using PayloadCMS.DotNet.Public.Query;
 using PayloadCMS.DotNet.Internal.Upload;
 using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Internal.Utils;
-using PayloadCMS.DotNet.Models.Auth;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Upload;
+using PayloadCMS.DotNet.Public.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Upload;
 
-namespace PayloadCMS.DotNet;
+namespace PayloadCMS.DotNet.Public;
 
 /// <summary>
 /// HTTP client for the Payload CMS REST API.

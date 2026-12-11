@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Query;
 
-namespace PayloadCMS.DotNet.Query;
+namespace PayloadCMS.DotNet.Public.Query;
 
 /// <summary>
 /// Builds options for a query's join fields, such as limits, sorting and filter conditions.

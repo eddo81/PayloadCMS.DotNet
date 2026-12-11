@@ -1,9 +1,9 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Query;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Enums;
+using PayloadCMS.DotNet.Public.Enums;
 
-namespace PayloadCMS.DotNet.Query;
+namespace PayloadCMS.DotNet.Public.Query;
 
 /// <summary>
 /// Builds filter conditions for a query, including nested <c>and</c> and <c>or</c> groups.

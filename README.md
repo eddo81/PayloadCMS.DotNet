@@ -18,7 +18,7 @@ dotnet add package PayloadCMS.DotNet
 ## Usage
 
 ```csharp
-using PayloadCMS.DotNet;
+using PayloadCMS.DotNet.Public;
 
 var sdk = new PayloadSDK(baseUrl: "http://localhost:3000");
 ```
@@ -27,7 +27,7 @@ var sdk = new PayloadSDK(baseUrl: "http://localhost:3000");
 
 ```csharp
 // Program.cs
-using PayloadCMS.DotNet.Extensions;
+using PayloadCMS.DotNet.Public.Extensions;
 
 builder.Services.AddPayloadSDK(baseUrl: "https://cms.example.com");
 
@@ -82,7 +82,7 @@ Task<PaginatedDocsDTO> Find(string slug, QueryBuilder? query = null, Dictionary<
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 PaginatedDocsDTO result = await sdk.Find("posts");
 
@@ -113,7 +113,7 @@ Task<DocumentDTO> FindById(string slug, string id, QueryBuilder? query = null, D
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 DocumentDTO document = await sdk.FindById("posts", "123");
 
@@ -164,7 +164,7 @@ Task<DocumentDTO> Create(string slug, Dictionary<string, object?> data, QueryBui
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 var data = new Dictionary<string, object?>
 {
@@ -196,8 +196,8 @@ new FileUpload(byte[] Content, string FileName, string? MimeType = null)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Upload;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Upload;
 
 var file = new FileUpload(
     Content: File.ReadAllBytes("photo.png"),
@@ -233,7 +233,7 @@ Task<DocumentDTO> UpdateById(string slug, string id, Dictionary<string, object?>
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 var data = new Dictionary<string, object?>
 {
@@ -262,9 +262,9 @@ Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, Que
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
     .Where(where => where.Field("id", Operator.Equals, "123"));
@@ -300,7 +300,7 @@ Task<DocumentDTO> DeleteById(string slug, string id, QueryBuilder? query = null,
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 DocumentDTO document = await sdk.DeleteById("posts", "123");
 ```
@@ -322,9 +322,9 @@ Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, Dictionary<string
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
     .Where(where => where.Field("_status", Operator.Equals, "draft"));
@@ -336,10 +336,10 @@ BulkOperationDTO result = await sdk.Delete("posts", query);
 
 `Draft()`, `Trash()`, and `Autosave()` correspond to optional Payload CMS features. Because these features are configured per collection, the SDK cannot determine whether they are enabled on the collection you're working with.
 
-The three methods are available through PayloadCMS.DotNet.Extensions:
+The three methods are available through PayloadCMS.DotNet.Public.Extensions:
 
 ```csharp
-using PayloadCMS.DotNet.Extensions;
+using PayloadCMS.DotNet.Public.Extensions;
 ```
 
 | Method | Parameters | Description |
@@ -360,8 +360,8 @@ On writes, `Draft(true)` saves the change as a draft without changing the publis
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Query;
 
 // Save an edit as a draft — the published document is unchanged
 var query = new QueryBuilder().Draft(true);
@@ -375,16 +375,16 @@ await sdk.UpdateById("posts", "123", data, query);
 ```
 
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 // Read the published version
 DocumentDTO published = await sdk.FindById("posts", "123");
 ```
 
 ```csharp
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 // Read the latest version, including the draft
 var query = new QueryBuilder().Draft(true);
@@ -422,8 +422,8 @@ Once a document has been soft-deleted, `Trash(true)` is required when retrieving
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder().Trash(true);
 
@@ -438,8 +438,8 @@ When performing bulk operations (`Update()`, `Delete()`), take care when combini
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder().Autosave(true);
 
@@ -463,8 +463,8 @@ Task<DocumentDTO> FindGlobal(string slug, QueryBuilder? query = null, Dictionary
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 DocumentDTO document = await sdk.FindGlobal("site-settings");
 
@@ -483,7 +483,7 @@ Task<DocumentDTO> UpdateGlobal(string slug, Dictionary<string, object?> data, Qu
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 var data = new Dictionary<string, object?>
 {
@@ -513,8 +513,8 @@ void SetApiKeyAuth(ApiKeyAuth auth)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Config;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Config;
 
 var sdk = new PayloadSDK("http://localhost:3000");
 
@@ -539,9 +539,9 @@ void SetJwtAuth(JwtAuth auth)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Config;
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Config;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 var sdk = new PayloadSDK("http://localhost:3000");
 
@@ -627,7 +627,7 @@ Task<LoginResultDTO> Login(string slug, Dictionary<string, object?> data, Dictio
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 var data = new Dictionary<string, object?>
 {
@@ -659,7 +659,7 @@ Task<MeResultDTO> Me(string slug, Dictionary<string, string>? headers = null, Ca
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 MeResultDTO me = await sdk.Me("users");
 
@@ -686,7 +686,7 @@ Task<RefreshResultDTO> RefreshToken(string slug, Dictionary<string, string>? hea
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 RefreshResultDTO result = await sdk.RefreshToken("users");
 
@@ -712,7 +712,7 @@ Task<MessageDTO> ForgotPassword(string slug, Dictionary<string, object?> data, D
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 var data = new Dictionary<string, object?>
 {
@@ -741,7 +741,7 @@ Task<ResetPasswordResultDTO> ResetPassword(string slug, Dictionary<string, objec
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 var data = new Dictionary<string, object?>
 {
@@ -772,7 +772,7 @@ Task<MessageDTO> VerifyEmail(string slug, string token, Dictionary<string, strin
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 MessageDTO result = await sdk.VerifyEmail("users", "verification-token");
 
@@ -795,7 +795,7 @@ Task<MessageDTO> Logout(string slug, Dictionary<string, string>? headers = null,
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 MessageDTO result = await sdk.Logout("users");
 
@@ -819,7 +819,7 @@ Task<MessageDTO> Unlock(string slug, Dictionary<string, object?> data, Dictionar
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Auth;
+using PayloadCMS.DotNet.Public.Models.Auth;
 
 var data = new Dictionary<string, object?>
 {
@@ -843,7 +843,7 @@ Task<PaginatedDocsDTO> FindVersions(string slug, QueryBuilder? query = null, Dic
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 PaginatedDocsDTO result = await sdk.FindVersions("posts");
 ```
@@ -858,9 +858,9 @@ Task<DocumentDTO> FindVersionById(string slug, string id, QueryBuilder? query = 
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 DocumentDTO document = await sdk.FindVersionById("posts", "version-id");
 
@@ -879,7 +879,7 @@ Task<DocumentDTO> RestoreVersion(string slug, string id, QueryBuilder? query = n
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 DocumentDTO document = await sdk.RestoreVersion("posts", "version-id");
 ```
@@ -894,7 +894,7 @@ Task<PaginatedDocsDTO> FindGlobalVersions(string slug, QueryBuilder? query = nul
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 PaginatedDocsDTO result = await sdk.FindGlobalVersions("site-settings");
 ```
@@ -909,7 +909,7 @@ Task<DocumentDTO> FindGlobalVersionById(string slug, string id, QueryBuilder? qu
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 DocumentDTO document = await sdk.FindGlobalVersionById("site-settings", "version-id");
 ```
@@ -924,7 +924,7 @@ Task<DocumentDTO> RestoreGlobalVersion(string slug, string id, QueryBuilder? que
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 DocumentDTO document = await sdk.RestoreGlobalVersion("site-settings", "version-id");
 ```
@@ -949,7 +949,7 @@ Task<HttpResponseMessage> Request(RequestConfig config, CancellationToken cancel
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Config;
+using PayloadCMS.DotNet.Public.Config;
 
 var requestConfig = new RequestConfig(
   Method: HttpMethod.Post,
@@ -966,8 +966,8 @@ The response body is yours to read: as text, as bytes or a stream, or with the J
 
 #### Example: file upload
 ```csharp
-using PayloadCMS.DotNet.Config;
-using PayloadCMS.DotNet.Upload;
+using PayloadCMS.DotNet.Public.Config;
+using PayloadCMS.DotNet.Public.Upload;
 
 var file = new FileUpload(
     Content: File.ReadAllBytes("photo.png"),
@@ -1018,9 +1018,9 @@ A query can combine these options freely, and the same `QueryBuilder` is used ac
 All methods of the `QueryBuilder` return the builder itself, allowing them to be chained together.
 
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
     .Where(where => where.Field("_status", Operator.Equals, "published"))
@@ -1049,7 +1049,7 @@ QueryBuilder Limit(int value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 // The 5 most recent posts
 var query = new QueryBuilder()
@@ -1073,8 +1073,8 @@ QueryBuilder Page(int value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 // Documents 21–30
 var query = new QueryBuilder()
@@ -1106,8 +1106,8 @@ QueryBuilder Pagination(bool value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 // Every published post, in one response
 var query = new QueryBuilder()
@@ -1137,7 +1137,7 @@ QueryBuilder Sort(string field)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 // Category first, then title within each category
 var query = new QueryBuilder()
@@ -1163,7 +1163,7 @@ QueryBuilder SortByDescending(string field)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 // Featured items first, then newest within each group
 var query = new QueryBuilder()
@@ -1191,8 +1191,8 @@ QueryBuilder Depth(int value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 // author comes back as a full user document rather than an id
 var query = new QueryBuilder()
@@ -1219,7 +1219,7 @@ QueryBuilder Select(string[] fields)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 // A lightweight listing — just what the UI renders
 var query = new QueryBuilder()
@@ -1250,7 +1250,7 @@ QueryBuilder Exclude(string[] fields)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 // Everything except the heavy content field
 var query = new QueryBuilder()
@@ -1287,8 +1287,8 @@ QueryBuilder Populate(string collection, string[] fields)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 // Posts with their author resolved, but only the author's name
 var query = new QueryBuilder()
@@ -1316,7 +1316,7 @@ QueryBuilder Locale(string value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
     .Locale("sv");
@@ -1340,7 +1340,7 @@ QueryBuilder FallbackLocale(string value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 // Swedish only — untranslated fields come back null instead of silently showing English
 var query = new QueryBuilder()
@@ -1387,8 +1387,8 @@ the same field are combined; if the same operator is set twice on a field, the l
 > **Dates:** `DateTime` and `DateTimeOffset` serialize as UTC ISO 8601 timestamps with millisecond precision (`2026-03-01T12:30:45.000Z`); `DateOnly` as a plain date (`2026-03-01`). A `DateTime` with `Kind.Local` is converted to UTC; with no `Kind`, it is treated as UTC.
 
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 // Published posts with more than 100 views
 var query = new QueryBuilder()
@@ -1400,8 +1400,8 @@ var query = new QueryBuilder()
 ```
 
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 // A range: two operators on one field
 var query = new QueryBuilder()
@@ -1444,8 +1444,8 @@ Adds a group of conditions that must all match. Each call adds one group, and gr
 further `And()` and `Or()` groups. It is also the way to apply the same operator to one field twice:
 
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 // Published posts whose title contains both "release" and "notes"
 var query = new QueryBuilder()
@@ -1463,8 +1463,8 @@ Adds an alternative; at least one alternative must match. Each call adds one alt
 condition inside the same callback must match for that alternative to match.
 
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 // Published, and in one of two categories
 var query = new QueryBuilder()
@@ -1477,8 +1477,8 @@ var query = new QueryBuilder()
 ```
 
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Query;
 
 // Either featured with more than 100 views, or in the "news" category
 var query = new QueryBuilder()
@@ -1527,9 +1527,9 @@ A call with an empty `on` is ignored, as is a `Sort()` or `SortByDescending()` c
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 // Posts, each with their 5 newest comments mentioning "hello"
 var query = new QueryBuilder()
@@ -1548,7 +1548,7 @@ A join field can also be switched off. Disabling names the field and a disabled
 field is omitted from the document entirely rather than returned empty:
 
 ```csharp
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
     .Join(join => join.Disable("comments"));
@@ -1564,7 +1564,7 @@ The DTOs can be mapped to richer, strongly typed models in your own application.
 
 ```csharp
 using System.Text.Json;
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 public static class DocumentDTOExtensions
 {
@@ -1597,7 +1597,7 @@ public class BlogPost
 Then map from the DTO in a single call:
 
 ```csharp
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
 DocumentDTO dto = await sdk.FindById("posts", "123");
 BlogPost post = dto.As<BlogPost>();
@@ -1663,7 +1663,7 @@ Returned by bulk write operations (`Update()`, `Delete()`). Maps to Payload's `B
 
 ### RequestErrorDTO
 
-Found in `PayloadCMS.DotNet.Models.Errors`. Represents one entry in the `errors[]` array from a failed Payload CMS REST API response. Payload's error shape is intentionally dynamic — the fields below are modeled when present. The `Json` property gives access to the full raw entry, including the `data` block present on `ValidationError` and `APIError` responses.
+Found in `PayloadCMS.DotNet.Public.Models.Errors`. Represents one entry in the `errors[]` array from a failed Payload CMS REST API response. Payload's error shape is intentionally dynamic — the fields below are modeled when present. The `Json` property gives access to the full raw entry, including the `data` block present on `ValidationError` and `APIError` responses.
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -1705,9 +1705,9 @@ Each entry in `Result` is an [`RequestErrorDTO`](#requesterrordto).
 ### Basic usage
 
 ```csharp
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Models.Errors;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Errors;
 
 try
 {
@@ -1796,8 +1796,8 @@ public class ValidationError
 Then use it when catching a `PayloadError`:
 
 ```csharp
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Models.Errors;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Models.Errors;
 
 catch (PayloadError error)
 {
@@ -1838,8 +1838,8 @@ Payload CMS can be extended with plugins and custom server-side functionality wi
 | `AddCustomParam()` | `string key, object? value` | Registers an arbitrary query-string parameter. Accepts the same values as `Field()`. |
 
 ```csharp
-using PayloadCMS.DotNet.Extensions;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Extensions;
+using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
     .AddCustomParam("myPluginParam", "value");

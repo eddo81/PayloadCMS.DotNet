@@ -1,7 +1,7 @@
-namespace PayloadCMS.DotNet.Config;
+namespace PayloadCMS.DotNet.Public.Config;
 
 /// <summary>
-/// SDK-wide settings for <see cref="PayloadCMS.DotNet.PayloadSDK"/>.
+/// SDK-wide settings for <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>.
 /// </summary>
 public sealed record PayloadSDKConfig
 {

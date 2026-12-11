@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Enums;
+using PayloadCMS.DotNet.Public.Enums;
 
 namespace PayloadCMS.DotNet.Internal.Query;
 

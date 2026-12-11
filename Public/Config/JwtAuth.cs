@@ -1,6 +1,6 @@
 using PayloadCMS.DotNet.Internal.Contracts;
 
-namespace PayloadCMS.DotNet.Config;
+namespace PayloadCMS.DotNet.Public.Config;
 
 /// <summary>
 /// Authenticates with a Payload CMS JWT.

@@ -4,7 +4,7 @@ namespace PayloadCMS.DotNet.Internal.Query;
 
 /// <summary>
 /// Accumulates join-scoped operations for a single <c>Join Field</c>.
-/// <para>Used internally by <see cref="PayloadCMS.DotNet.Query.JoinBuilder"/> to collect
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.Query.JoinBuilder"/> to collect
 /// <c>limit</c>, <c>page</c>, <c>sort</c>, <c>count</c> and <c>where</c> per join target, or to
 /// switch that target off entirely.</para>
 /// </summary>

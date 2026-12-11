@@ -1,4 +1,4 @@
-using PayloadCMS.DotNet.Upload;
+using PayloadCMS.DotNet.Public.Upload;
 
 namespace Payload.CMS.Tests;
 

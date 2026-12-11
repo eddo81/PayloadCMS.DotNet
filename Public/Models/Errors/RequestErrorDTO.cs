@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
-namespace PayloadCMS.DotNet.Models.Errors;
+namespace PayloadCMS.DotNet.Public.Models.Errors;
 
 /// <summary>
 /// Represents one entry in the <c>errors[]</c> array from a failed Payload CMS response.

@@ -5,15 +5,15 @@ using System.Numerics;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Config;
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Extensions;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Config;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Extensions;
 using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Internal.Utils;
-using PayloadCMS.DotNet.Query;
-using PayloadCMS.DotNet.Upload;
-using PayloadCMS.DotNet.Models;
+using PayloadCMS.DotNet.Public.Query;
+using PayloadCMS.DotNet.Public.Upload;
+using PayloadCMS.DotNet.Public.Models;
 
 namespace Payload.CMS.Tests;
 
@@ -273,7 +273,7 @@ public class PayloadSDKTests
         {
             ["takenAt"] = new DateTime(2026, 3, 15, 10, 30, 0, DateTimeKind.Unspecified),
         };
-        var file = new PayloadCMS.DotNet.Upload.FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "image/png");
+        var file = new PayloadCMS.DotNet.Public.Upload.FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "image/png");
 
         await sdk.Create("media", data, file: file);
 
@@ -300,7 +300,7 @@ public class PayloadSDKTests
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.Created, json);
 
         var data = new Dictionary<string, object?> { ["alt"] = "My image" };
-        var file = new PayloadCMS.DotNet.Upload.FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "image/png");
+        var file = new PayloadCMS.DotNet.Public.Upload.FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "image/png");
         await sdk.Create("media", data, file: file);
 
         var multipart = Assert.IsType<MultipartFormDataContent>(handler.LastRequest!.Content);
@@ -340,7 +340,7 @@ public class PayloadSDKTests
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.Created, json);
 
         var data = new Dictionary<string, object?> { ["alt"] = "My image" };
-        var file = new PayloadCMS.DotNet.Upload.FileUpload(new byte[] { 1, 2, 3 }, "photo.png");
+        var file = new PayloadCMS.DotNet.Public.Upload.FileUpload(new byte[] { 1, 2, 3 }, "photo.png");
         await sdk.Create("media", data, file: file);
 
         var multipart = Assert.IsType<MultipartFormDataContent>(handler.LastRequest!.Content);

@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
 
-namespace PayloadCMS.DotNet.Models.Errors;
+namespace PayloadCMS.DotNet.Public.Models.Errors;
 
 /// <summary>
 /// Represents a per-document error within a bulk write operation response.

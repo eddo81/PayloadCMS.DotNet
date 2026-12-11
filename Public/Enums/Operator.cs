@@ -1,6 +1,6 @@
 using PayloadCMS.DotNet.Internal.Attributes;
 
-namespace PayloadCMS.DotNet.Enums;
+namespace PayloadCMS.DotNet.Public.Enums;
 
 /// <summary>Comparison operators for Payload CMS <c>where</c> query clauses.</summary>
 public enum Operator

@@ -1,4 +1,4 @@
-using PayloadCMS.DotNet.Config;
+using PayloadCMS.DotNet.Public.Config;
 
 namespace Payload.CMS.Tests;
 

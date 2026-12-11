@@ -1,12 +1,12 @@
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
-namespace PayloadCMS.DotNet.Extensions;
+namespace PayloadCMS.DotNet.Public.Extensions;
 
 /// <summary>
 /// Adds query parameters for features that must also be turned on in Payload: <c>draft</c>,
 /// <c>trash</c> and <c>autosave</c>, plus a way to send any other query parameter by name.
-/// <para>Available after adding <c>using PayloadCMS.DotNet.Extensions;</c>.</para>
+/// <para>Available after adding <c>using PayloadCMS.DotNet.Public.Extensions;</c>.</para>
 /// </summary>
 public static class QueryBuilderExtensions
 {

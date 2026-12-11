@@ -1,5 +1,5 @@
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Models.Errors;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Models.Errors;
 
 namespace Payload.CMS.Tests;
 

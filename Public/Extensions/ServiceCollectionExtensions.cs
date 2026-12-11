@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
-using PayloadCMS.DotNet.Config;
+using PayloadCMS.DotNet.Public.Config;
 
-namespace PayloadCMS.DotNet.Extensions;
+namespace PayloadCMS.DotNet.Public.Extensions;
 
 /// <summary>
 /// Extension methods for registering <see cref="PayloadSDK"/> with an ASP.NET Core DI container.

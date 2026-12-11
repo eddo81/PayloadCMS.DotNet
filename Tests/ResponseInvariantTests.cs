@@ -1,8 +1,8 @@
 using System.Net;
-using PayloadCMS.DotNet;
-using PayloadCMS.DotNet.Enums;
-using PayloadCMS.DotNet.Models.Collection;
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public;
+using PayloadCMS.DotNet.Public.Enums;
+using PayloadCMS.DotNet.Public.Models.Collection;
+using PayloadCMS.DotNet.Public.Query;
 
 namespace Payload.CMS.Tests;
 

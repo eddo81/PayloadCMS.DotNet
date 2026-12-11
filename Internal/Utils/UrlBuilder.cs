@@ -1,4 +1,4 @@
-using PayloadCMS.DotNet.Query;
+using PayloadCMS.DotNet.Public.Query;
 
 namespace PayloadCMS.DotNet.Internal.Utils;
 
@@ -6,7 +6,7 @@ namespace PayloadCMS.DotNet.Internal.Utils;
 /// Builds request URLs for a Payload CMS instance, such as <c>https://cms.example.com/api/posts/123?depth=1</c>.
 /// <para>Start with <see cref="SetCollection"/>, <see cref="SetGlobal"/> or <see cref="SetPath"/>, then chain on the
 /// returned <see cref="Endpoint"/>. Each start returns a new endpoint, so one builder can serve concurrent requests.</para>
-/// <para>Used internally by <see cref="PayloadSDK"/>.</para>
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>.</para>
 /// </summary>
 internal class UrlBuilder
 {

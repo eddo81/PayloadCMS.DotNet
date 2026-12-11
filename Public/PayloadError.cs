@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Models.Errors;
+using PayloadCMS.DotNet.Public.Models.Errors;
 
-namespace PayloadCMS.DotNet;
+namespace PayloadCMS.DotNet.Public;
 
 /// <summary>
 /// A structured error thrown on failed Payload CMS requests.

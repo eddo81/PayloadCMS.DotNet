@@ -1,6 +1,6 @@
 using PayloadCMS.DotNet.Internal.Contracts;
 
-namespace PayloadCMS.DotNet.Upload;
+namespace PayloadCMS.DotNet.Public.Upload;
 
 /// <summary>
 /// Represents a file to upload to a Payload CMS <c>upload</c> collection.

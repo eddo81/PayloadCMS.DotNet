@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Models.Errors;
+using PayloadCMS.DotNet.Public.Models.Errors;
 
-namespace PayloadCMS.DotNet.Models.Collection;
+namespace PayloadCMS.DotNet.Public.Models.Collection;
 
 /// <summary>
 /// Represents the result of a bulk write operation (update or delete).

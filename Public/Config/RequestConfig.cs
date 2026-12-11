@@ -1,10 +1,10 @@
-using PayloadCMS.DotNet.Query;
-using PayloadCMS.DotNet.Upload;
+using PayloadCMS.DotNet.Public.Query;
+using PayloadCMS.DotNet.Public.Upload;
 
-namespace PayloadCMS.DotNet.Config;
+namespace PayloadCMS.DotNet.Public.Config;
 
 /// <summary>
-/// Options object for <see cref="PayloadCMS.DotNet.PayloadSDK.Request(RequestConfig, CancellationToken)"/>.
+/// Options object for <see cref="PayloadCMS.DotNet.Public.PayloadSDK.Request(RequestConfig, CancellationToken)"/>.
 /// </summary>
 /// <param name="Method">The HTTP method to use.</param>
 /// <param name="Path">URL path appended to the base URL (e.g. <c>/api/custom-endpoint</c>).</param>

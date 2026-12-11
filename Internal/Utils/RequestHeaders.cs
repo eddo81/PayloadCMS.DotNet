@@ -6,7 +6,7 @@ namespace PayloadCMS.DotNet.Internal.Utils;
 /// The headers a request sends: custom headers and a credential.
 /// <para>Header names are matched case-insensitively. <see cref="Build"/> and <see cref="Merge"/> return a new
 /// set each time and change nothing, so one instance can serve concurrent requests.</para>
-/// <para>Used internally by <see cref="PayloadSDK"/>.</para>
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>.</para>
 /// </summary>
 internal class RequestHeaders
 {

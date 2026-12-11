@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Models.Collection;
+using PayloadCMS.DotNet.Public.Models.Collection;
 
-namespace PayloadCMS.DotNet.Models.Auth;
+namespace PayloadCMS.DotNet.Public.Models.Auth;
 
 /// <summary>
 /// Represents the response from a Payload CMS <c>me</c> endpoint.
