@@ -1,6 +1,6 @@
 using PayloadCMS.DotNet.Public.Query;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Http;
 
 /// <summary>
 /// Builds request URLs for a Payload CMS instance, such as <c>https://cms.example.com/api/posts/123?depth=1</c>.

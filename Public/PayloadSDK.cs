@@ -4,7 +4,7 @@ using PayloadCMS.DotNet.Public.Config;
 using PayloadCMS.DotNet.Public.Query;
 using PayloadCMS.DotNet.Internal.Upload;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Internal.Utils;
+using PayloadCMS.DotNet.Internal.Http;
 using PayloadCMS.DotNet.Public.Models.Auth;
 using PayloadCMS.DotNet.Public.Models.Collection;
 using PayloadCMS.DotNet.Public.Upload;

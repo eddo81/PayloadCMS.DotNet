@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Http;
 
 /// <summary>
 /// The transport <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/> sends requests through when no <c>HttpClient</c> is passed.

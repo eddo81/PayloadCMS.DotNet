@@ -1,6 +1,6 @@
 using PayloadCMS.DotNet.Internal.Contracts;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Http;
 
 /// <summary>
 /// The headers a request sends: custom headers and a credential.

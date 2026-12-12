@@ -10,7 +10,7 @@ using PayloadCMS.DotNet.Public.Config;
 using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Extensions;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Internal.Utils;
+using PayloadCMS.DotNet.Internal.Http;
 using PayloadCMS.DotNet.Public.Query;
 using PayloadCMS.DotNet.Public.Upload;
 using PayloadCMS.DotNet.Public.Models;

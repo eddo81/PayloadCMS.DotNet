@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace PayloadCMS.DotNet.Internal.Utils;
+namespace PayloadCMS.DotNet.Internal.Http;
 /// <summary>
 /// Serializes nested objects into Payload CMS query strings.
 /// <para>Preserves Payload's bracketed syntax (e.g. <c>where[title][equals]=foo</c>)

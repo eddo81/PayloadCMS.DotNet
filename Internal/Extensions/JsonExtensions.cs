@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
-using PayloadCMS.DotNet.Internal.Utils;
 
 namespace PayloadCMS.DotNet.Internal.Extensions;
 
@@ -290,6 +289,8 @@ internal static class JsonExtensions
     // Options
     // -------------------------------------------------------------------------
 
+    private const string UtcIso8601Format = "yyyy-MM-ddTHH:mm:ss.fff'Z'";
+
     private static JsonSerializerOptions CreateOptions()
     {
         var options = new JsonSerializerOptions();
@@ -302,6 +303,11 @@ internal static class JsonExtensions
         return options;
     }
 
+    /// <summary>
+    /// Writes a <see cref="DateTime"/> as a UTC ISO 8601 instant with millisecond precision.
+    /// <para>A value whose <see cref="DateTimeKind"/> is <c>Local</c> is converted to UTC. A value
+    /// with no kind is taken to already be UTC.</para>
+    /// </summary>
     private sealed class DateTimeJsonConverter : JsonConverter<DateTime>
     {
         public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -311,10 +317,25 @@ internal static class JsonExtensions
 
         public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(DateSerializer.Serialize(value));
+            var universalValue = value;
+
+            // A value carrying no timezone is read as the server's own local time, and Payload
+            // compares dates at millisecond precision, so the offset is resolved here and the
+            // fractional part is cut to three digits.
+            if (value.Kind == DateTimeKind.Local)
+            {
+                universalValue = value.ToUniversalTime();
+            }
+
+            writer.WriteStringValue(universalValue.ToString(UtcIso8601Format, CultureInfo.InvariantCulture));
         }
     }
 
+    /// <summary>
+    /// Writes a <see cref="DateTimeOffset"/> as a UTC ISO 8601 instant with millisecond precision.
+    /// <para>The offset is resolved, so the result is the same instant. A zero offset is written
+    /// as <c>Z</c>, not <c>+00:00</c>.</para>
+    /// </summary>
     private sealed class DateTimeOffsetJsonConverter : JsonConverter<DateTimeOffset>
     {
         public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
@@ -324,7 +345,7 @@ internal static class JsonExtensions
 
         public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options)
         {
-            writer.WriteStringValue(DateSerializer.Serialize(value));
+            writer.WriteStringValue(value.UtcDateTime.ToString(UtcIso8601Format, CultureInfo.InvariantCulture));
         }
     }
 
