@@ -933,7 +933,7 @@ DocumentDTO document = await sdk.RestoreGlobalVersion("site-settings", "version-
 
 The SDK provides dedicated methods for the standard Payload CMS REST API, but custom endpoints can be added. `Request()` provides an escape hatch for calling those endpoints without requiring a dedicated SDK method.
 
-The request is configured through `RequestConfig`, which lets you specify the HTTP method, path, optional request body, query parameters and file. A non-2xx response throws `PayloadError`, like every other method. A successful response is returned unread.
+The request is configured through `RequestConfig`, which lets you specify the HTTP method, path, optional request body, query parameters and file. A non-2xx response throws `PayloadSDKError`, like every other method. A successful response is returned unread.
 
 ### Request
 Sends a request to a custom endpoint and returns the response.
@@ -1663,25 +1663,25 @@ Returned by bulk write operations (`Update()`, `Delete()`). Maps to Payload's `B
 
 ### RequestErrorDTO
 
-Found in `PayloadCMS.DotNet.Public.Models.Errors`. Represents one entry in the `errors[]` array from a failed Payload CMS REST API response. Payload's error shape is intentionally dynamic — the fields below are modeled when present. The `Json` property gives access to the full raw entry, including the `data` block present on `ValidationError` and `APIError` responses.
+Found in `PayloadCMS.DotNet.Public.Models.Errors`. Represents one entry in the `errors[]` array from a failed Payload CMS REST API response, or the response's top-level `message` when it has no `errors` array. Payload's error shape is intentionally dynamic — the fields below are modeled when present. The `Json` property gives access to the full raw entry, including the `data` block present on `ValidationError` and `APIError` responses.
 
 | Property | Type | Description |
 |----------|------|-------------|
 | `Name` | `string?` | The error class name (e.g. `"ValidationError"`, `"QueryError"`). Sourced from `errors[n].name`. |
-| `Message` | `string?` | The human-readable error message. Sourced from `errors[n].message`. |
+| `Message` | `string?` | The human-readable error message. Sourced from `errors[n].message`, or the top-level `message`. |
 | `Field` | `string?` | The field path associated with the error. Set on Mongoose validation items only. |
-| `Json` | `Dictionary<string, object?>` | The full raw JSON for this `errors[n]` entry. |
+| `Json` | `Dictionary<string, object?>` | The full raw JSON for this entry; `{ "message": … }` for an entry made from a top-level `message`. |
 
 See [Error Handling](#error-handling) for usage examples.
 
 ## Error Handling
 
-`PayloadError` is thrown when a Payload CMS REST API request fails with a non-2xx status code. The one exception is a bulk `Update()` or `Delete()` that partly succeeded — see [Update](#update).
+`PayloadSDKError` is thrown when a Payload CMS REST API request fails with a non-2xx status code. The one exception is a bulk `Update()` or `Delete()` that partly succeeded — see [Update](#update).
 
 Other failures surface as .NET's own exceptions: `OperationCanceledException` when the request is cancelled or the client's timeout elapses, `HttpRequestException` when the server cannot be reached, and `System.Text.Json.JsonException` when a successful response body is not a JSON object. An invalid query value throws as soon as it is passed to `Field()` or `AddCustomParam()` (see [Field](#field)). A slug, id or token that is empty, `.` or `..` throws `ArgumentException`, and no request is sent.
 
 ```csharp
-public class PayloadError : Exception
+public class PayloadSDKError : Exception
 {
     public readonly int StatusCode;
     public readonly HttpResponseMessage? Response;
@@ -1695,10 +1695,10 @@ public class PayloadError : Exception
 |----------|------|-------------|
 | `StatusCode` | `int` | HTTP status code. |
 | `Response` | `HttpResponseMessage?` | The originating HTTP response. |
-| `Message` | `string` | Human-readable status code message (from `Exception`). |
+| `Message` | `string` | The message of the first entry in `Result`. When `Result` is empty or its first entry has no message: `[PayloadSDKError] Request failed with status: N`. |
 | `Body` | `string?` | The raw unparsed response body, if available. |
 | `ServerStack` | `string?` | Server-side stack trace. Payload CMS includes this only when its `debug` config option is on. |
-| `Result` | `IReadOnlyList<RequestErrorDTO>` | Parsed entries from `errors[]` in the response body. |
+| `Result` | `IReadOnlyList<RequestErrorDTO>` | Parsed entries from `errors[]` in the response body. When the body has no `errors` array but a top-level `message` (for example an unknown collection or route), one entry holding that message. Empty when the body has neither, such as a non-JSON body. |
 
 Each entry in `Result` is an [`RequestErrorDTO`](#requesterrordto).
 
@@ -1713,7 +1713,7 @@ try
 {
     DocumentDTO document = await sdk.FindById("posts", "nonexistent");
 }
-catch (PayloadError ex)
+catch (PayloadSDKError ex)
 {
     Console.WriteLine($"Status: {ex.StatusCode}");
 
@@ -1793,13 +1793,13 @@ public class ValidationError
 }
 ```
 
-Then use it when catching a `PayloadError`:
+Then use it when catching a `PayloadSDKError`:
 
 ```csharp
 using PayloadCMS.DotNet.Public;
 using PayloadCMS.DotNet.Public.Models.Errors;
 
-catch (PayloadError error)
+catch (PayloadSDKError error)
 {
     foreach (RequestErrorDTO result in error.Result)
     {

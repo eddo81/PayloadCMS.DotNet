@@ -356,16 +356,16 @@ public class ResponseInvariantTests
     {
         var (sdk, _) = SdkFactory.Create(status, body);
 
-        await Assert.ThrowsAsync<PayloadError>(() => sdk.Delete("posts",
+        await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Delete("posts",
             new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "T"))));
     }
 
-    // ── PayloadError ────────────────────────────────────────────
+    // ── PayloadSDKError ────────────────────────────────────────────
 
     [Fact]
-    public void PayloadError_ReadsErrorsAndStack_SkippingItemsThatAreNotObjects()
+    public void PayloadSDKError_ReadsErrorsAndStack_SkippingItemsThatAreNotObjects()
     {
-        var error = new PayloadError(400, body: """
+        var error = new PayloadSDKError(400, body: """
             {
               "errors": [
                 { "name": "ValidationError", "message": "Invalid", "field": "title", "data": { "path": "title" } },
@@ -393,9 +393,9 @@ public class ResponseInvariantTests
     [InlineData("""{ "errors": { "message": "x" } }""")]
     [InlineData("""[{ "message": "x" }]""")]
     [InlineData("""{ "stack": 5 }""")]
-    public void PayloadError_WithABodyItCannotRead_HasNoResult(string body)
+    public void PayloadSDKError_WithABodyItCannotRead_HasNoResult(string body)
     {
-        var error = new PayloadError(500, body: body);
+        var error = new PayloadSDKError(500, body: body);
 
         Assert.Empty(error.Result);
         Assert.Null(error.ServerStack);

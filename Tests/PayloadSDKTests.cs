@@ -505,7 +505,7 @@ public class PayloadSDKTests
         var data = new Dictionary<string, object?> { ["published"] = false };
         var query = new QueryBuilder();
 
-        var error = await Assert.ThrowsAsync<PayloadError>(() => sdk.Update("posts", data, query));
+        var error = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Update("posts", data, query));
 
         Assert.Equal(400, error.StatusCode);
     }
@@ -521,7 +521,7 @@ public class PayloadSDKTests
         var data = new Dictionary<string, object?> { ["published"] = false };
         var query = new QueryBuilder();
 
-        var error = await Assert.ThrowsAsync<PayloadError>(() => sdk.Update("posts", data, query));
+        var error = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Update("posts", data, query));
 
         Assert.Equal(400, error.StatusCode);
     }
@@ -956,12 +956,12 @@ public class PayloadSDKTests
     }
 
     [Fact]
-    public async Task Request_NonSuccessStatus_ThrowsPayloadError()
+    public async Task Request_NonSuccessStatus_ThrowsPayloadSDKError()
     {
         const string json = """{ "errors": [{ "message": "Not Found" }] }""";
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.NotFound, json);
 
-        var exception = await Assert.ThrowsAsync<PayloadError>(
+        var exception = await Assert.ThrowsAsync<PayloadSDKError>(
             () => sdk.Request(new RequestConfig(HttpMethod.Get, "/api/missing")));
 
         Assert.Equal(404, exception.StatusCode);
@@ -971,12 +971,12 @@ public class PayloadSDKTests
     }
 
     [Fact]
-    public async Task Request_NonSuccessStatusWithNonJsonBody_ThrowsPayloadError()
+    public async Task Request_NonSuccessStatusWithNonJsonBody_ThrowsPayloadSDKError()
     {
         const string html = "<html><body>404</body></html>";
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.NotFound, html);
 
-        var exception = await Assert.ThrowsAsync<PayloadError>(
+        var exception = await Assert.ThrowsAsync<PayloadSDKError>(
             () => sdk.Request(new RequestConfig(HttpMethod.Get, "/no-such-route")));
 
         Assert.Equal(404, exception.StatusCode);
@@ -990,7 +990,7 @@ public class PayloadSDKTests
         const string json = """{ "errors": [{ "message": "Forbidden" }] }""";
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.Forbidden, json);
 
-        var exception = await Assert.ThrowsAsync<PayloadError>(
+        var exception = await Assert.ThrowsAsync<PayloadSDKError>(
             () => sdk.Request(new RequestConfig(HttpMethod.Get, "/api/posts")));
 
         Assert.Equal(json, await exception.Response!.Content.ReadAsStringAsync());
@@ -1061,29 +1061,29 @@ public class PayloadSDKTests
         Assert.Contains("where", handler.LastRequest!.RequestUri!.Query);
     }
 
-    // ── PayloadError ────────────────────────────────────────────
+    // ── PayloadSDKError ────────────────────────────────────────────
 
     [Fact]
-    public async Task Find_NonOkResponse_ThrowsPayloadError()
+    public async Task Find_NonOkResponse_ThrowsPayloadSDKError()
     {
         const string json = """{ "errors": [{ "message": "Not found" }] }""";
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.NotFound, json);
 
-        var exception = await Assert.ThrowsAsync<PayloadError>(() => sdk.Find("posts"));
+        var exception = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Find("posts"));
 
         Assert.Equal(404, exception.StatusCode);
         Assert.NotEmpty(exception.Result);
     }
 
     [Fact]
-    public async Task Find_NonOkResponseWithNonJsonBody_ThrowsPayloadError()
+    public async Task Find_NonOkResponseWithNonJsonBody_ThrowsPayloadSDKError()
     {
         // A proxy or gateway can answer with an HTML error page. The status check must
-        // run before JSON parsing so this still surfaces as PayloadError, not JsonException.
+        // run before JSON parsing so this still surfaces as PayloadSDKError, not JsonException.
         const string html = "<html><body>502 Bad Gateway</body></html>";
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.BadGateway, html);
 
-        var exception = await Assert.ThrowsAsync<PayloadError>(() => sdk.Find("posts"));
+        var exception = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Find("posts"));
 
         Assert.Equal(502, exception.StatusCode);
         Assert.Equal(html, exception.Body);
@@ -1091,13 +1091,13 @@ public class PayloadSDKTests
     }
 
     [Fact]
-    public async Task Login_Unauthorized_ThrowsPayloadError()
+    public async Task Login_Unauthorized_ThrowsPayloadSDKError()
     {
         const string json = """{ "errors": [{ "message": "Email or password is incorrect." }] }""";
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.Unauthorized, json);
 
         var credentials = new Dictionary<string, object?> { ["email"] = "a@b.com", ["password"] = "wrong" };
-        var exception = await Assert.ThrowsAsync<PayloadError>(() => sdk.Login("users", credentials));
+        var exception = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Login("users", credentials));
 
         Assert.Equal(401, exception.StatusCode);
     }

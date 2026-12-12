@@ -11,7 +11,7 @@ namespace PayloadCMS.DotNet.Public;
 /// <para>Thrown by <see cref="PayloadSDK"/> on non-2xx responses, except a bulk
 /// <c>Update</c> or <c>Delete</c> that partly succeeded — those return their result instead.</para>
 /// </summary>
-public class PayloadError : Exception
+public class PayloadSDKError : Exception
 {
     /// <summary>The HTTP status code returned by the server.</summary>
     public readonly int StatusCode;
@@ -32,7 +32,9 @@ public class PayloadError : Exception
     public readonly string? ServerStack;
 
     /// <summary>
-    /// The parsed error entries from <c>errors[]</c> in the response body.
+    /// The parsed error entries from <c>errors[]</c> in the response body. When the body has no
+    /// <c>errors</c> array but a top-level <c>message</c>, one entry holding that message.
+    /// Empty when the body has neither, such as a non-JSON body.
     /// Each entry exposes the common fields, when present
     /// (<see cref="RequestErrorDTO.Name"/>, <see cref="RequestErrorDTO.Message"/>,
     /// <see cref="RequestErrorDTO.Field"/>), plus a <see cref="RequestErrorDTO.Json"/>
@@ -40,11 +42,13 @@ public class PayloadError : Exception
     /// </summary>
     public readonly IReadOnlyList<RequestErrorDTO> Result;
 
-    /// <summary>Initializes a new <see cref="PayloadError"/>.</summary>
+    private readonly string _message;
+
+    /// <summary>Initializes a new <see cref="PayloadSDKError"/>.</summary>
     /// <param name="statusCode">The HTTP status code.</param>
     /// <param name="response">The originating HTTP response.</param>
     /// <param name="body">The raw JSON response body string.</param>
-    public PayloadError(int statusCode, HttpResponseMessage? response = null, string? body = null) : base($"[PayloadError] Request failed with status: {statusCode}")
+    public PayloadSDKError(int statusCode, HttpResponseMessage? response = null, string? body = null)
     {
         StatusCode = statusCode;
         Response = response;
@@ -84,6 +88,30 @@ public class PayloadError : Exception
             }
         }
 
+        // No errors array, but a top-level message: that message is the one entry.
+        if (json != null && json["errors"] is not JsonArray && json["message"].TryConvertString() is string topLevelMessage)
+        {
+            result.Add(RequestErrorDTO.FromJson(new JsonObject { ["message"] = topLevelMessage }));
+        }
+
         Result = result;
+        _message = $"[PayloadSDKError] Request failed with status: {statusCode}";
+
+        if (result.Count > 0 && result[0].Message is string firstMessage)
+        {
+            _message = firstMessage;
+        }
+    }
+
+    /// <summary>
+    /// The message of the first entry in <see cref="Result"/>. When <see cref="Result"/> is empty or
+    /// its first entry has no message: <c>[PayloadSDKError] Request failed with status: N</c>.
+    /// </summary>
+    public override string Message
+    {
+        get
+        {
+            return _message;
+        }
     }
 }

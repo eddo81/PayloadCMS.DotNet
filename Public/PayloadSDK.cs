@@ -84,7 +84,7 @@ public class PayloadSDK
     /// <summary>
     /// Sends a request to any path on the Payload CMS instance and returns the response.
     /// <para>For custom endpoints. Sends the custom headers and the credential, like every other method.
-    /// A non-2xx response throws <see cref="PayloadError"/>. A successful response is returned unread:
+    /// A non-2xx response throws <see cref="PayloadSDKError"/>. A successful response is returned unread:
     /// reading it is left to the caller.</para>
     /// </summary>
     /// <param name="config">The request options: method, path, and optional body, query, file and headers.</param>
@@ -113,7 +113,7 @@ public class PayloadSDK
         {
             var text = await response.Content.ReadAsStringAsync(cancellationToken);
 
-            throw new PayloadError(
+            throw new PayloadSDKError(
                 statusCode: (int)response.StatusCode,
                 response: response,
                 body: text.Length > 0 ? text : null
@@ -126,7 +126,7 @@ public class PayloadSDK
     /// <summary>
     /// Executes an HTTP request and returns parsed JSON.
     /// <para>Merges default headers, applies auth, and parses the response body.
-    /// A non-2xx response throws <see cref="PayloadError"/>. A response body that is not a JSON object throws <see cref="JsonException"/>.</para>
+    /// A non-2xx response throws <see cref="PayloadSDKError"/>. A response body that is not a JSON object throws <see cref="JsonException"/>.</para>
     /// </summary>
     /// <param name="url">Fully resolved request URL.</param>
     /// <param name="method">Optional HTTP method; defaults to GET.</param>
@@ -134,7 +134,7 @@ public class PayloadSDK
     /// <param name="headers">Optional headers for this request only.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The parsed JSON object.</returns>
-    /// <exception cref="PayloadError">On non-2xx responses.</exception>
+    /// <exception cref="PayloadSDKError">On non-2xx responses.</exception>
     /// <exception cref="JsonException">On a response body that is not a JSON object.</exception>
     private async Task<JsonObject> Request(string url, HttpMethod? method = null, HttpContent? body = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
@@ -157,7 +157,7 @@ public class PayloadSDK
 
         if (!response.IsSuccessStatusCode)
         {
-            throw new PayloadError(
+            throw new PayloadSDKError(
                 statusCode: (int)response.StatusCode,
                 response: response,
                 body: text.Length > 0 ? text : null
@@ -193,7 +193,7 @@ public class PayloadSDK
 
     /// <summary>
     /// Retrieves a single document by its ID.
-    /// <para>A document that does not exist throws <see cref="PayloadError"/> with status 404.</para>
+    /// <para>A document that does not exist throws <see cref="PayloadSDKError"/> with status 404.</para>
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The document ID.</param>
@@ -263,7 +263,7 @@ public class PayloadSDK
         {
             json = await Request(url, method, headers: headers, cancellationToken: cancellationToken);
         }
-        catch (PayloadError error)
+        catch (PayloadSDKError error)
         {
             json = error.AsBulkOperationResult();
 
@@ -332,7 +332,7 @@ public class PayloadSDK
         {
             json = await Request(url, method, body, headers, cancellationToken);
         }
-        catch (PayloadError error)
+        catch (PayloadSDKError error)
         {
             json = error.AsBulkOperationResult();
 
@@ -460,7 +460,7 @@ public class PayloadSDK
 
     /// <summary>
     /// Retrieves a single <c>version</c> document by its ID.
-    /// <para>A <c>version</c> that does not exist throws <see cref="PayloadError"/> with status 404.</para>
+    /// <para>A <c>version</c> that does not exist throws <see cref="PayloadSDKError"/> with status 404.</para>
     /// </summary>
     /// <param name="slug">The <c>collection</c> slug.</param>
     /// <param name="id">The <c>version</c> ID.</param>
@@ -516,7 +516,7 @@ public class PayloadSDK
 
     /// <summary>
     /// Retrieves a single <c>global</c> <c>version</c> document by its ID.
-    /// <para>A <c>version</c> that does not exist throws <see cref="PayloadError"/> with status 404.</para>
+    /// <para>A <c>version</c> that does not exist throws <see cref="PayloadSDKError"/> with status 404.</para>
     /// </summary>
     /// <param name="slug">The <c>global</c> slug.</param>
     /// <param name="id">The <c>version</c> ID.</param>

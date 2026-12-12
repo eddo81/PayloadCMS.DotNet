@@ -3,7 +3,8 @@ using PayloadCMS.DotNet.Internal.Extensions;
 namespace PayloadCMS.DotNet.Public.Models.Errors;
 
 /// <summary>
-/// Represents one entry in the <c>errors[]</c> array from a failed Payload CMS response.
+/// Represents one entry in the <c>errors[]</c> array from a failed Payload CMS response, or the
+/// response's top-level <c>message</c> when it has no <c>errors</c> array.
 /// <para>
 /// Payload's error response shape is intentionally dynamic — <c>name</c>, <c>message</c>,
 /// and <c>field</c> are modeled when present. The raw <c>Json</c> property gives
@@ -13,7 +14,10 @@ namespace PayloadCMS.DotNet.Public.Models.Errors;
 /// </summary>
 public sealed class RequestErrorDTO
 {
-    /// <summary>The full raw JSON for this <c>errors[n]</c> entry.</summary>
+    /// <summary>
+    /// The full raw JSON for this entry; <c>{ "message": … }</c> for an entry made from a
+    /// top-level <c>message</c>.
+    /// </summary>
     public Dictionary<string, object?> Json { get; set; } = new();
 
     /// <summary>
@@ -23,7 +27,7 @@ public sealed class RequestErrorDTO
     /// </summary>
     public string? Name { get; set; }
 
-    /// <summary>The human-readable error message. Sourced from <c>errors[n].message</c>.</summary>
+    /// <summary>The human-readable error message. Sourced from <c>errors[n].message</c>, or the top-level <c>message</c>.</summary>
     public string? Message { get; set; }
 
     /// <summary>

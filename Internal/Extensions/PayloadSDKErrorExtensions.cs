@@ -5,16 +5,16 @@ using PayloadCMS.DotNet.Public;
 namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
-/// Helpers for interpreting the response body carried by a <see cref="PayloadError"/>.
+/// Helpers for interpreting the response body carried by a <see cref="PayloadSDKError"/>.
 /// </summary>
-internal static class PayloadErrorExtensions
+internal static class PayloadSDKErrorExtensions
 {
     /// <summary>
     /// Reads the bulk operation response body this error carries, if it carries one.
     /// </summary>
     /// <param name="error">The error to inspect.</param>
     /// <returns>The parsed response body, or <c>null</c> when it was not a bulk response.</returns>
-    internal static JsonObject? AsBulkOperationResult(this PayloadError error)
+    internal static JsonObject? AsBulkOperationResult(this PayloadSDKError error)
     {
         if (error.StatusCode != 400 || error.Body == null)
         {
