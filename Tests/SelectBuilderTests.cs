@@ -246,4 +246,59 @@ public class SelectBuilderTests
 
         Assert.Equal("select[title]=true", _encoder.Stringify(params_));
     }
+
+    [Fact]
+    public void SelectParentThenNestedFieldShouldKeepTheNestedField()
+    {
+        var params_ = new QueryBuilder()
+            .Select(new[] { "group" })
+            .Select(new[] { "group.number" })
+            .Build();
+
+        Assert.Equal("select[group][number]=true", _encoder.Stringify(params_));
+    }
+
+    [Fact]
+    public void SelectNestedFieldThenParentShouldKeepTheParent()
+    {
+        var params_ = new QueryBuilder()
+            .Select(new[] { "group.number" })
+            .Select(new[] { "group" })
+            .Build();
+
+        Assert.Equal("select[group]=true", _encoder.Stringify(params_));
+    }
+
+    [Fact]
+    public void ExcludeAfterSelectOfTheSameFieldShouldWinAndKeepThePosition()
+    {
+        var params_ = new QueryBuilder()
+            .Select(new[] { "title", "author" })
+            .Exclude(new[] { "title" })
+            .Build();
+
+        Assert.Equal("select[title]=false&select[author]=true", _encoder.Stringify(params_));
+    }
+
+    [Fact]
+    public void SelectAfterExcludeOfTheSameFieldShouldWin()
+    {
+        var params_ = new QueryBuilder()
+            .Exclude(new[] { "title" })
+            .Select(new[] { "title" })
+            .Build();
+
+        Assert.Equal("select[title]=true", _encoder.Stringify(params_));
+    }
+
+    [Fact]
+    public void SelectAndExcludeOfSiblingNestedFieldsShouldMergeAcrossCalls()
+    {
+        var params_ = new QueryBuilder()
+            .Select(new[] { "group.number" })
+            .Exclude(new[] { "group.text" })
+            .Build();
+
+        Assert.Equal("select[group][number]=true&select[group][text]=false", _encoder.Stringify(params_));
+    }
 }

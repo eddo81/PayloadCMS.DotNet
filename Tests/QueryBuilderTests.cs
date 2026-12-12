@@ -534,4 +534,129 @@ public class QueryBuilderTests
 
         Assert.Equal("", actual);
     }
+
+    [Fact]
+    public void TopLevelParametersShouldFollowAFixedOrderWhateverTheCallOrder()
+    {
+        var params_ = new QueryBuilder()
+            .AddCustomParam("draft", true)
+            .Join(join => join.Limit("comments", 5))
+            .Where(where => where.Field("title", Operator.Equals, "foo"))
+            .Populate("users", new[] { "name" })
+            .Select(new[] { "title" })
+            .FallbackLocale("en")
+            .Locale("sv")
+            .Depth(1)
+            .Sort("title")
+            .Pagination(false)
+            .Page(2)
+            .Limit(10)
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+        var expected = string.Join("&", new[]
+        {
+            "limit=10",
+            "page=2",
+            "pagination=false",
+            "sort=title",
+            "depth=1",
+            "locale=sv",
+            "fallback-locale=en",
+            "select[title]=true",
+            "populate[users][name]=true",
+            "where[title][equals]=foo",
+            "joins[comments][limit]=5",
+            "draft=true"
+        });
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void AddCustomParamCollidingWithABuiltInShouldKeepTheBuiltInsPosition()
+    {
+        var params_ = new QueryBuilder()
+            .Limit(5)
+            .Page(2)
+            .AddCustomParam("limit", 10)
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+
+        Assert.Equal("limit=10&page=2", actual);
+    }
+
+    [Fact]
+    public void PopulateCollectionsShouldKeepTheOrderOfTheirFirstCall()
+    {
+        var params_ = new QueryBuilder()
+            .Populate("users", new[] { "name" })
+            .Populate("media", new[] { "alt" })
+            .Populate("users", new[] { "email" })
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+        var expected = "populate[users][name]=true&populate[users][email]=true&populate[media][alt]=true";
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void WhereFieldsFromSeparateWhereCallsShouldKeepCallOrder()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where.Field("title", Operator.Equals, "foo"))
+            .Where(where => where.Field("status", Operator.Equals, "published"))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+
+        Assert.Equal("where[title][equals]=foo&where[status][equals]=published", actual);
+    }
+
+    [Fact]
+    public void WhereRewrittenOperatorShouldKeepTheFieldAndOperatorPosition()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where
+                .Field("views", Operator.GreaterThan, 1)
+                .Field("title", Operator.Equals, "foo")
+                .Field("views", Operator.LessThan, 9)
+                .Field("views", Operator.GreaterThan, 5))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+        var expected = "where[views][greater_than]=5&where[views][less_than]=9&where[title][equals]=foo";
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void WhereEmptyOrGroupShouldKeepItsIndex()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where
+                .Or(first => { })
+                .Or(second => second.Field("title", Operator.Equals, "bar")))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+
+        Assert.Equal("where[or][1][title][equals]=bar", actual);
+    }
+
+    [Fact]
+    public void WhereEmptyAndGroupShouldKeepItsIndex()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where
+                .And(first => { })
+                .And(second => second.Field("title", Operator.Equals, "bar")))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+
+        Assert.Equal("where[and][1][title][equals]=bar", actual);
+    }
 }

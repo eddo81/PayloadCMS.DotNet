@@ -33,10 +33,11 @@ public class QueryInvariantTests
         return new QueryBuilder()
             .Limit(10)
             .Select(new[] { "title", "meta.description" })
-            .Populate("users", new[] { "name" })
+            .Populate("users", new[] { "name", "profile.avatar" })
             .Where(where => where
                 .Field("title", Operator.Equals, "Hello")
                 .Field("views", Operator.In, new List<object?> { 1, 2 })
+                .And(group => group.Field("status", Operator.Equals, "published"))
                 .Or(alternative => alternative.Field("featured", Operator.Equals, true)))
             .Join(join => join
                 .Limit("comments", 5)
@@ -95,6 +96,100 @@ public class QueryInvariantTests
         result["where"]!["views"]!["in"]!.AsArray().Add(3);
 
         Assert.Equal(expected, JsonSerializer.Serialize(query.Build()));
+    }
+
+    [Theory]
+    [InlineData("select")]
+    [InlineData("populate")]
+    [InlineData("where.and")]
+    [InlineData("where.or")]
+    [InlineData("joins.where")]
+    [InlineData("customParam")]
+    public void Build_ChangingAnyNestedPartOfAResult_DoesNotChangeTheBuilder(string part)
+    {
+        var query = SampleQuery();
+        var expected = JsonSerializer.Serialize(query.Build());
+        var result = query.Build();
+
+        if (part == "select")
+        {
+            result["select"]!["meta"]!["description"] = false;
+        }
+
+        if (part == "populate")
+        {
+            result["populate"]!["users"]!["name"] = false;
+        }
+
+        if (part == "where.and")
+        {
+            result["where"]!["and"]![0]!["status"]!["equals"] = "draft";
+        }
+
+        if (part == "where.or")
+        {
+            result["where"]!["or"]![0]!["featured"]!["equals"] = false;
+        }
+
+        if (part == "joins.where")
+        {
+            result["joins"]!["comments"]!["where"]!["approved"]!["equals"] = false;
+        }
+
+        if (part == "customParam")
+        {
+            result["ids"]!.AsArray().Add(3);
+        }
+
+        Assert.NotEqual(expected, JsonSerializer.Serialize(result));
+        Assert.Equal(expected, JsonSerializer.Serialize(query.Build()));
+    }
+
+    [Theory]
+    [InlineData("select")]
+    [InlineData("populate")]
+    [InlineData("where.and")]
+    [InlineData("where.or")]
+    [InlineData("joins.where")]
+    [InlineData("customParam")]
+    public void Build_LaterCallsToAnyNestedPart_DoNotChangeAnEarlierResult(string part)
+    {
+        var query = SampleQuery();
+        var earlier = query.Build();
+        var earlierText = JsonSerializer.Serialize(earlier);
+
+        if (part == "select")
+        {
+            query.Exclude(new[] { "meta.description" });
+        }
+
+        if (part == "populate")
+        {
+            query.Populate("users", new[] { "email" });
+        }
+
+        if (part == "where.and")
+        {
+            query.Where(where => where.And(group => group.Field("pinned", Operator.Equals, true)));
+        }
+
+        if (part == "where.or")
+        {
+            query.Where(where => where.Or(alternative => alternative.Field("pinned", Operator.Equals, true)));
+        }
+
+        if (part == "joins.where")
+        {
+            query.Join(join => join.Where("comments", where => where.Field("approved", Operator.Equals, false)));
+        }
+
+        if (part == "customParam")
+        {
+            query.AddCustomParam("ids", new List<object?> { 3 });
+        }
+
+        Assert.NotEqual(earlierText, JsonSerializer.Serialize(query.Build()));
+        Assert.Equal(earlierText, JsonSerializer.Serialize(earlier));
     }
 
     // ── Values are read when they are passed ────────────────────

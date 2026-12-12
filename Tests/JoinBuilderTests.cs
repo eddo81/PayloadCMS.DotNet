@@ -85,6 +85,48 @@ public class JoinBuilderTests
     }
 
     [Fact]
+    public void JoinBuilderDisableShouldOverrideWhereWhateverTheOrder()
+    {
+        var disableLast = new QueryBuilder()
+            .Join(joinBuilder => joinBuilder
+                .Where("posts", where => where.Field("status", Operator.Equals, "published"))
+                .Disable("posts"))
+            .Build();
+
+        var disableFirst = new QueryBuilder()
+            .Join(joinBuilder => joinBuilder
+                .Disable("posts")
+                .Where("posts", where => where.Field("status", Operator.Equals, "published")))
+            .Build();
+
+        Assert.Equal("joins[posts]=false", _encoder.Stringify(disableLast));
+        Assert.Equal("joins[posts]=false", _encoder.Stringify(disableFirst));
+    }
+
+    [Fact]
+    public void JoinBuilderDisableShouldKeepTheFieldsPosition()
+    {
+        var params_ = new QueryBuilder()
+            .Join(joinBuilder => joinBuilder
+                .Limit("posts", 1)
+                .Limit("comments", 2)
+                .Disable("posts"))
+            .Build();
+
+        Assert.Equal("joins[posts]=false&joins[comments][limit]=2", _encoder.Stringify(params_));
+    }
+
+    [Fact]
+    public void JoinBuilderWhereWithNoConditionsShouldProduceNoOutput()
+    {
+        var params_ = new QueryBuilder()
+            .Join(joinBuilder => joinBuilder.Where("posts", where => { }))
+            .Build();
+
+        Assert.Equal("", _encoder.Stringify(params_));
+    }
+
+    [Fact]
     public void JoinBuilderShouldIgnoreDisableWithAnEmptyFieldName()
     {
         var params_ = new QueryBuilder()
