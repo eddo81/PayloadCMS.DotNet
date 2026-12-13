@@ -1,4 +1,3 @@
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
 namespace Payload.CMS.Tests;
@@ -14,7 +13,7 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder
-                    .Where("posts", where => where.Field("author", Operator.Equals, "Alice"))
+                    .Where("posts", where => where.Field("author").IsEqualTo("Alice"))
                     .SortByDescending("posts", "title")
                     .Limit("posts", 1);
             })
@@ -89,14 +88,14 @@ public class JoinBuilderTests
     {
         var disableLast = new QueryBuilder()
             .Join(joinBuilder => joinBuilder
-                .Where("posts", where => where.Field("status", Operator.Equals, "published"))
+                .Where("posts", where => where.Field("status").IsEqualTo("published"))
                 .Disable("posts"))
             .Build();
 
         var disableFirst = new QueryBuilder()
             .Join(joinBuilder => joinBuilder
                 .Disable("posts")
-                .Where("posts", where => where.Field("status", Operator.Equals, "published")))
+                .Where("posts", where => where.Field("status").IsEqualTo("published")))
             .Build();
 
         Assert.Equal("joins[posts]=false", _encoder.Stringify(disableLast));
@@ -143,8 +142,8 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder
-                    .Where("posts", where => where.Field("author", Operator.Equals, "Alice"))
-                    .Where("posts", where => where.Field("author", Operator.Equals, "Bob"));
+                    .Where("posts", where => where.Field("author").IsEqualTo("Alice"))
+                    .Where("posts", where => where.Field("author").IsEqualTo("Bob"));
             })
             .Build();
 
@@ -293,8 +292,8 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder
-                    .Where("posts", where => where.Field("status", Operator.Equals, "published"))
-                    .Where("posts", where => where.Field("author", Operator.Equals, "Alice"));
+                    .Where("posts", where => where.Field("status").IsEqualTo("published"))
+                    .Where("posts", where => where.Field("author").IsEqualTo("Alice"));
             })
             .Build();
 
@@ -311,8 +310,8 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder.Where("posts", where => where
-                    .And(first => first.Field("status", Operator.Equals, "published"))
-                    .And(second => second.Field("author", Operator.Equals, "Alice")));
+                    .And(first => first.Field("status").IsEqualTo("published"))
+                    .And(second => second.Field("author").IsEqualTo("Alice")));
             })
             .Build();
 
@@ -329,8 +328,8 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder.Where("posts", where => where
-                    .Or(first => first.Field("author", Operator.Equals, "Alice"))
-                    .Or(second => second.Field("author", Operator.Equals, "Bob")));
+                    .Or(first => first.Field("author").IsEqualTo("Alice"))
+                    .Or(second => second.Field("author").IsEqualTo("Bob")));
             })
             .Build();
 
@@ -347,10 +346,10 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder.Where("posts", where => where
-                    .And(first => first.Field("status", Operator.Equals, "published"))
+                    .And(first => first.Field("status").IsEqualTo("published"))
                     .And(second => second
-                        .Or(inner => inner.Field("author", Operator.Equals, "Alice"))
-                        .Or(other => other.Field("author", Operator.Equals, "Bob"))));
+                        .Or(inner => inner.Field("author").IsEqualTo("Alice"))
+                        .Or(other => other.Field("author").IsEqualTo("Bob"))));
             })
             .Build();
 
@@ -367,7 +366,7 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder
-                    .Where("posts", where => where.Field("status", Operator.Equals, "published"))
+                    .Where("posts", where => where.Field("status").IsEqualTo("published"))
                     .Limit("posts", 5)
                     .Sort("posts", "createdAt");
             })
@@ -386,10 +385,10 @@ public class JoinBuilderTests
             .Join(joinBuilder =>
             {
                 joinBuilder
-                    .Where("posts", where => where.Field("status", Operator.Equals, "published"))
+                    .Where("posts", where => where.Field("status").IsEqualTo("published"))
                     .Where("posts", where => where
-                        .And(first => first.Field("rating", Operator.GreaterThan, 3))
-                        .And(second => second.Field("featured", Operator.Equals, true)));
+                        .And(first => first.Field("rating").IsGreaterThan(3))
+                        .And(second => second.Field("featured").IsEqualTo(true)));
             })
             .Build();
 
@@ -404,7 +403,7 @@ public class JoinBuilderTests
     public void JoinBuilderWhereWithNoJoinFieldShouldProduceNoOutput(string? on)
     {
         var params_ = new QueryBuilder()
-            .Join(joinBuilder => joinBuilder.Where(on!, where => where.Field("status", Operator.Equals, "published")))
+            .Join(joinBuilder => joinBuilder.Where(on!, where => where.Field("status").IsEqualTo("published")))
             .Build();
 
         Assert.Equal("", _encoder.Stringify(params_));

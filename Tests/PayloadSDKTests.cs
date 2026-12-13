@@ -7,13 +7,9 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using PayloadCMS.DotNet.Public;
 using PayloadCMS.DotNet.Public.Config;
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Extensions;
-using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Internal.Http;
 using PayloadCMS.DotNet.Public.Query;
 using PayloadCMS.DotNet.Public.Upload;
-using PayloadCMS.DotNet.Public.Models;
 
 namespace Payload.CMS.Tests;
 
@@ -82,7 +78,7 @@ public class PayloadSDKTests
     {
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, OnePageOfPosts);
 
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "foo"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("foo"));
         await sdk.Find("posts", query);
 
         // The default is strict encoding, which is what qs-esm produces and what a Payload
@@ -96,7 +92,7 @@ public class PayloadSDKTests
         var config = new PayloadSDKConfig { StrictEncoding = false };
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, OnePageOfPosts, config);
 
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "foo"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("foo"));
         await sdk.Find("posts", query);
 
         Assert.Contains("where[title][equals]=foo", handler.LastRequest!.RequestUri!.OriginalString);
@@ -111,7 +107,7 @@ public class PayloadSDKTests
 
         // The registered factory ignores the provider, so no container is needed.
         var sdk = (PayloadSDK)services.Single().ImplementationFactory!(null!);
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "foo"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("foo"));
         await sdk.Find("posts", query);
 
         Assert.Contains("where[title][equals]=foo", handler.LastRequest!.RequestUri!.OriginalString);
@@ -445,7 +441,7 @@ public class PayloadSDKTests
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, json);
 
         var data = new Dictionary<string, object?> { ["published"] = false };
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "Hello"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("Hello"));
         var result = await sdk.Update("posts", data, query);
 
         Assert.Single(result.Docs);
@@ -474,7 +470,7 @@ public class PayloadSDKTests
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.BadRequest, PartialBulkFailure);
 
         var data = new Dictionary<string, object?> { ["published"] = false };
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "Hello"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("Hello"));
         var result = await sdk.Update("posts", data, query);
 
         // The documents that did update are the part a caller needs in order to recover.
@@ -488,7 +484,7 @@ public class PayloadSDKTests
     {
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.BadRequest, PartialBulkFailure);
 
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "Hello"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("Hello"));
         var result = await sdk.Delete("posts", query);
 
         Assert.Equal(2, result.Docs.Count);
@@ -539,7 +535,7 @@ public class PayloadSDKTests
             """;
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, json);
 
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Contains, "Test"));
+        var query = new QueryBuilder().Where(where => where.Field("title").Contains("Test"));
         var result = await sdk.Delete("posts", query);
 
         Assert.Single(result.Docs);
@@ -1054,7 +1050,7 @@ public class PayloadSDKTests
         const string json = """{ "docs": [] }""";
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, json);
 
-        var query = new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "Test"));
+        var query = new QueryBuilder().Where(where => where.Field("title").IsEqualTo("Test"));
         var config = new RequestConfig(HttpMethod.Get, "/api/posts", null, query);
         await sdk.Request(config);
 
@@ -1343,7 +1339,7 @@ public class PayloadSDKTests
     {
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
         var query = new QueryBuilder()
-            .Where(where => where.Field("duration", Operator.Equals, TimeSpan.FromMinutes(90)));
+            .Where(where => where.Field("duration").IsEqualTo(TimeSpan.FromMinutes(90)));
 
         await sdk.Find("posts", query);
 

@@ -1,4 +1,3 @@
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Extensions;
 using PayloadCMS.DotNet.Public.Query;
 
@@ -350,8 +349,8 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Or(first => first.Field("title", Operator.Equals, "foo"))
-                .Or(second => second.Field("title", Operator.Equals, "bar")))
+                .Or(first => first.Field("title").IsEqualTo("foo"))
+                .Or(second => second.Field("title").IsEqualTo("bar")))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -365,10 +364,10 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .And(first => first.Field("status", Operator.Equals, "published"))
+                .And(first => first.Field("status").IsEqualTo("published"))
                 .And(second => second
-                    .Or(inner => inner.Field("title", Operator.Equals, "foo"))
-                    .Or(other => other.Field("title", Operator.Equals, "bar"))))
+                    .Or(inner => inner.Field("title").IsEqualTo("foo"))
+                    .Or(other => other.Field("title").IsEqualTo("bar"))))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -386,8 +385,8 @@ public class QueryBuilderTests
     public void MultipleWhereCallsShouldMergeFieldsCorrectly()
     {
         var params_ = new QueryBuilder()
-            .Where(where => where.Field("title", Operator.Equals, "foo"))
-            .Where(where => where.Field("status", Operator.Equals, "published"))
+            .Where(where => where.Field("title").IsEqualTo("foo"))
+            .Where(where => where.Field("status").IsEqualTo("published"))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -401,8 +400,8 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Or(first => first.Field("title", Operator.Equals, "foo"))
-                .Or(second => second.Field("status", Operator.Equals, "published")))
+                .Or(first => first.Field("title").IsEqualTo("foo"))
+                .Or(second => second.Field("status").IsEqualTo("published")))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -416,8 +415,8 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Field("title", Operator.Equals, "foo")
-                .Field("title", Operator.Equals, "bar"))
+                .Field("title").IsEqualTo("foo")
+                .Field("title").IsEqualTo("bar"))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -430,8 +429,8 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Field("views", Operator.GreaterThan, 10)
-                .Field("views", Operator.LessThan, 600))
+                .Field("views").IsGreaterThan(10)
+                .Field("views").IsLessThan(600))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -445,9 +444,9 @@ public class QueryBuilderTests
         var params_ = new QueryBuilder()
             .Where(where => where
                 .Or(first => first
-                    .Field("author", Operator.Equals, "alice")
-                    .Field("featured", Operator.Equals, true))
-                .Or(second => second.Field("rating", Operator.GreaterThan, 4)))
+                    .Field("author").IsEqualTo("alice")
+                    .Field("featured").IsEqualTo(true))
+                .Or(second => second.Field("rating").IsGreaterThan(4)))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -466,8 +465,8 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Or(first => first.Field("title", Operator.Equals, "foo"))
-                .Or(second => second.Field("title", Operator.Equals, "bar")))
+                .Or(first => first.Field("title").IsEqualTo("foo"))
+                .Or(second => second.Field("title").IsEqualTo("bar")))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -480,9 +479,9 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Or(first => first.Field("title", Operator.Equals, "foo"))
-                .And(second => second.Field("views", Operator.GreaterThan, 10))
-                .Field("status", Operator.Equals, "published"))
+                .Or(first => first.Field("title").IsEqualTo("foo"))
+                .And(second => second.Field("views").IsGreaterThan(10))
+                .Field("status").IsEqualTo("published"))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -500,7 +499,7 @@ public class QueryBuilderTests
     public void EmptyInListShouldBeSent()
     {
         var params_ = new QueryBuilder()
-            .Where(where => where.Field("title", Operator.In, new List<object?>()))
+            .Where(where => where.Field("title").IsIn(new List<object?>()))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -513,8 +512,8 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Or(first => first.Field("title", Operator.In, new List<object?>()))
-                .Or(second => second.Field("views", Operator.Equals, 1)))
+                .Or(first => first.Field("title").IsIn(new List<object?>()))
+                .Or(second => second.Field("views").IsEqualTo(1)))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -541,7 +540,7 @@ public class QueryBuilderTests
         var params_ = new QueryBuilder()
             .AddCustomParam("draft", true)
             .Join(join => join.Limit("comments", 5))
-            .Where(where => where.Field("title", Operator.Equals, "foo"))
+            .Where(where => where.Field("title").IsEqualTo("foo"))
             .Populate("users", new[] { "name" })
             .Select(new[] { "title" })
             .FallbackLocale("en")
@@ -606,8 +605,8 @@ public class QueryBuilderTests
     public void WhereFieldsFromSeparateWhereCallsShouldKeepCallOrder()
     {
         var params_ = new QueryBuilder()
-            .Where(where => where.Field("title", Operator.Equals, "foo"))
-            .Where(where => where.Field("status", Operator.Equals, "published"))
+            .Where(where => where.Field("title").IsEqualTo("foo"))
+            .Where(where => where.Field("status").IsEqualTo("published"))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -620,10 +619,10 @@ public class QueryBuilderTests
     {
         var params_ = new QueryBuilder()
             .Where(where => where
-                .Field("views", Operator.GreaterThan, 1)
-                .Field("title", Operator.Equals, "foo")
-                .Field("views", Operator.LessThan, 9)
-                .Field("views", Operator.GreaterThan, 5))
+                .Field("views").IsGreaterThan(1)
+                .Field("title").IsEqualTo("foo")
+                .Field("views").IsLessThan(9)
+                .Field("views").IsGreaterThan(5))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -638,7 +637,7 @@ public class QueryBuilderTests
         var params_ = new QueryBuilder()
             .Where(where => where
                 .Or(first => { })
-                .Or(second => second.Field("title", Operator.Equals, "bar")))
+                .Or(second => second.Field("title").IsEqualTo("bar")))
             .Build();
 
         var actual = _encoder.Stringify(params_);
@@ -652,11 +651,105 @@ public class QueryBuilderTests
         var params_ = new QueryBuilder()
             .Where(where => where
                 .And(first => { })
-                .And(second => second.Field("title", Operator.Equals, "bar")))
+                .And(second => second.Field("title").IsEqualTo("bar")))
             .Build();
 
         var actual = _encoder.Stringify(params_);
 
         Assert.Equal("where[and][1][title][equals]=bar", actual);
+    }
+
+    [Fact]
+    public void FieldMethodsShouldEachSendTheirOperator()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where
+                .Field("a").IsEqualTo(1)
+                .Field("b").IsNotEqualTo(1)
+                .Field("c").IsGreaterThan(1)
+                .Field("d").IsGreaterThanOrEqualTo(1)
+                .Field("e").IsLessThan(1)
+                .Field("f").IsLessThanOrEqualTo(1)
+                .Field("g").IsIn([1])
+                .Field("h").IsNotIn([1])
+                .Field("i").ContainsAll([1])
+                .Field("j").Contains("x")
+                .Field("k").IsLike("x")
+                .Field("l").IsNotLike("x")
+                .Field("m").Exists(false)
+                .Field("n").IsWithin("x")
+                .Field("o").Intersects("x")
+                .Field("p").IsNear("x"))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+        var expected = string.Join("&", new[]
+        {
+            "where[a][equals]=1",
+            "where[b][not_equals]=1",
+            "where[c][greater_than]=1",
+            "where[d][greater_than_equal]=1",
+            "where[e][less_than]=1",
+            "where[f][less_than_equal]=1",
+            "where[g][in][0]=1",
+            "where[h][not_in][0]=1",
+            "where[i][all][0]=1",
+            "where[j][contains]=x",
+            "where[k][like]=x",
+            "where[l][not_like]=x",
+            "where[m][exists]=false",
+            "where[n][within]=x",
+            "where[o][intersects]=x",
+            "where[p][near]=x"
+        });
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void FieldListMethodsShouldAcceptAnyElementType()
+    {
+        var views = new List<int> { 10, 20 };
+        var tags = new[] { "a", "b" };
+
+        var params_ = new QueryBuilder()
+            .Where(where => where
+                .Field("views").IsIn(views)
+                .Field("tags").IsNotIn(tags)
+                .Field("labels").ContainsAll(["x", "y"]))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+        var expected = string.Join("&", new[]
+        {
+            "where[views][in][0]=10",
+            "where[views][in][1]=20",
+            "where[tags][not_in][0]=a",
+            "where[tags][not_in][1]=b",
+            "where[labels][all][0]=x",
+            "where[labels][all][1]=y"
+        });
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void FieldExistsWithNoValueShouldSendTrue()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where.Field("author").Exists())
+            .Build();
+
+        Assert.Equal("where[author][exists]=true", _encoder.Stringify(params_));
+    }
+
+    [Fact]
+    public void FieldWithNoComparisonShouldAddNothing()
+    {
+        var params_ = new QueryBuilder()
+            .Where(where => where.Field("title"))
+            .Build();
+
+        Assert.Equal("", _encoder.Stringify(params_));
     }
 }

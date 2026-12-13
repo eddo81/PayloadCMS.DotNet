@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Query;
 using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Public.Enums;
 
 namespace PayloadCMS.DotNet.Public.Query;
 
@@ -33,19 +32,28 @@ public class WhereBuilder
     }
 
     /// <summary>
-    /// Adds a comparison condition for a field.
+    /// Starts a condition for a field. The method called on the result chooses the comparison
+    /// and adds the condition.
     /// <para>
-    /// Multiple comparison operators can be used for the same field. If the same operator
-    /// is added more than once, the most recently added value is used.
+    /// Several conditions can be added to the same field by calling this again with the same
+    /// name. If the same comparison is added more than once, the most recently added value is used.
     /// </para>
     /// </summary>
     /// <param name="field">The field to filter.</param>
-    /// <param name="op">The comparison operator.</param>
-    /// <param name="value">The value to compare against: a string, number, boolean, date, list or object.
-    /// Throws if the value can't be sent as JSON, such as <c>NaN</c> or an object that references itself.
-    /// Later changes to the value are ignored.</param>
+    /// <returns>A <see cref="FieldBuilder"/> for choosing the comparison.</returns>
+    public FieldBuilder Field(string field)
+    {
+        return new FieldBuilder(this, field);
+    }
+
+    /// <summary>
+    /// Sets the value of one comparison on a field.
+    /// </summary>
+    /// <param name="field">The field to filter.</param>
+    /// <param name="op">The comparison's name on the wire, such as <c>equals</c>.</param>
+    /// <param name="value">The value to compare against.</param>
     /// <returns>The current <see cref="WhereBuilder"/> instance.</returns>
-    public WhereBuilder Field(string field, Operator op, object? value)
+    internal WhereBuilder Set(string field, string op, object? value)
     {
         var clause = GetOrCreateClause(field);
 

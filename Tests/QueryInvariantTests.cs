@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Numerics;
 using System.Text.Json;
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Extensions;
 using PayloadCMS.DotNet.Public.Query;
 
@@ -35,13 +34,13 @@ public class QueryInvariantTests
             .Select(new[] { "title", "meta.description" })
             .Populate("users", new[] { "name", "profile.avatar" })
             .Where(where => where
-                .Field("title", Operator.Equals, "Hello")
-                .Field("views", Operator.In, new List<object?> { 1, 2 })
-                .And(group => group.Field("status", Operator.Equals, "published"))
-                .Or(alternative => alternative.Field("featured", Operator.Equals, true)))
+                .Field("title").IsEqualTo("Hello")
+                .Field("views").IsIn(new List<object?> { 1, 2 })
+                .And(group => group.Field("status").IsEqualTo("published"))
+                .Or(alternative => alternative.Field("featured").IsEqualTo(true)))
             .Join(join => join
                 .Limit("comments", 5)
-                .Where("comments", where => where.Field("approved", Operator.Equals, true)))
+                .Where("comments", where => where.Field("approved").IsEqualTo(true)))
             .AddCustomParam("ids", new List<object?> { 1, 2 });
     }
 
@@ -67,7 +66,7 @@ public class QueryInvariantTests
 
         query
             .Limit(99)
-            .Where(where => where.Field("title", Operator.Equals, "Changed"))
+            .Where(where => where.Field("title").IsEqualTo("Changed"))
             .Select(new[] { "title" });
 
         Assert.Equal(earlierText, JsonSerializer.Serialize(earlier));
@@ -170,17 +169,17 @@ public class QueryInvariantTests
 
         if (part == "where.and")
         {
-            query.Where(where => where.And(group => group.Field("pinned", Operator.Equals, true)));
+            query.Where(where => where.And(group => group.Field("pinned").IsEqualTo(true)));
         }
 
         if (part == "where.or")
         {
-            query.Where(where => where.Or(alternative => alternative.Field("pinned", Operator.Equals, true)));
+            query.Where(where => where.Or(alternative => alternative.Field("pinned").IsEqualTo(true)));
         }
 
         if (part == "joins.where")
         {
-            query.Join(join => join.Where("comments", where => where.Field("approved", Operator.Equals, false)));
+            query.Join(join => join.Where("comments", where => where.Field("approved").IsEqualTo(false)));
         }
 
         if (part == "customParam")
@@ -198,7 +197,7 @@ public class QueryInvariantTests
     public async Task Field_ValueChangedByTheCallerAfterwards_DoesNotChangeTheQuery()
     {
         var tags = new List<object?> { "a" };
-        var query = new QueryBuilder().Where(where => where.Field("tags", Operator.In, tags));
+        var query = new QueryBuilder().Where(where => where.Field("tags").IsIn(tags));
 
         tags.Add("b");
 
@@ -225,7 +224,7 @@ public class QueryInvariantTests
     {
         var where = new WhereBuilder();
 
-        Assert.Throws<ArgumentException>(() => where.Field("views", Operator.Equals, value));
+        Assert.Throws<ArgumentException>(() => where.Field("views").IsEqualTo(value));
     }
 
     [Fact]
@@ -235,7 +234,7 @@ public class QueryInvariantTests
         cyclic["self"] = cyclic;
         var where = new WhereBuilder();
 
-        Assert.Throws<JsonException>(() => where.Field("data", Operator.Equals, cyclic));
+        Assert.Throws<JsonException>(() => where.Field("data").IsEqualTo(cyclic));
     }
 
     // ── Reuse ───────────────────────────────────────────────────
@@ -297,30 +296,30 @@ public class QueryInvariantTests
             .Select(new[] { "title", "meta.description" })
             .Populate("users", new[] { "name" })
             .Where(where => where
-                .Field("title", Operator.Equals, "Hello & ü, [x]")
-                .Field("views", Operator.GreaterThan, (short)10)
-                .Field("views", Operator.LessThan, 42L)
-                .Field("rating", Operator.LessThan, 3.14)
-                .Field("price", Operator.Equals, 3.10m)
-                .Field("ratio", Operator.Equals, 0.5f)
-                .Field("big", Operator.Equals, BigInteger.Parse("12345678901234567890", CultureInfo.InvariantCulture))
-                .Field("featured", Operator.Equals, true)
-                .Field("publishedAt", Operator.GreaterThan, new DateTime(2026, 3, 15, 10, 30, 0, DateTimeKind.Utc))
-                .Field("updatedAt", Operator.LessThan, new DateTimeOffset(2026, 3, 15, 12, 30, 0, TimeSpan.FromHours(2)))
-                .Field("day", Operator.Equals, new DateOnly(2026, 3, 1))
-                .Field("ref", Operator.Equals, Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e"))
-                .Field("initial", Operator.Equals, 'A')
-                .Field("deletedAt", Operator.Equals, null)
-                .Field("tags", Operator.In, new List<object?> { "a", "b", null })
-                .Field("location", Operator.Within, polygon)
-                .And(group => group.Field("status", Operator.Equals, "published"))
-                .Or(alternative => alternative.Field("author", Operator.Exists, true))
-                .Or(alternative => alternative.Field("editor", Operator.Exists, false)))
+                .Field("title").IsEqualTo("Hello & ü, [x]")
+                .Field("views").IsGreaterThan((short)10)
+                .Field("views").IsLessThan(42L)
+                .Field("rating").IsLessThan(3.14)
+                .Field("price").IsEqualTo(3.10m)
+                .Field("ratio").IsEqualTo(0.5f)
+                .Field("big").IsEqualTo(BigInteger.Parse("12345678901234567890", CultureInfo.InvariantCulture))
+                .Field("featured").IsEqualTo(true)
+                .Field("publishedAt").IsGreaterThan(new DateTime(2026, 3, 15, 10, 30, 0, DateTimeKind.Utc))
+                .Field("updatedAt").IsLessThan(new DateTimeOffset(2026, 3, 15, 12, 30, 0, TimeSpan.FromHours(2)))
+                .Field("day").IsEqualTo(new DateOnly(2026, 3, 1))
+                .Field("ref").IsEqualTo(Guid.Parse("0f8fad5b-d9cb-469f-a165-70867728950e"))
+                .Field("initial").IsEqualTo('A')
+                .Field("deletedAt").IsEqualTo(null)
+                .Field("tags").IsIn(new List<object?> { "a", "b", null })
+                .Field("location").IsWithin(polygon)
+                .And(group => group.Field("status").IsEqualTo("published"))
+                .Or(alternative => alternative.Field("author").Exists(true))
+                .Or(alternative => alternative.Field("editor").Exists(false)))
             .Join(join => join
                 .Limit("comments", 5)
                 .Sort("comments", "createdAt")
                 .Count("comments")
-                .Where("comments", where => where.Field("approved", Operator.Equals, true)))
+                .Where("comments", where => where.Field("approved").IsEqualTo(true)))
             .Draft(true);
 
         var sent = await SentQuery(query);

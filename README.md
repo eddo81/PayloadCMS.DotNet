@@ -262,12 +262,11 @@ Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, Que
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Models.Collection;
 using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
-    .Where(where => where.Field("id", Operator.Equals, "123"));
+    .Where(where => where.Field("id").IsEqualTo("123"));
 
 var data = new Dictionary<string, object?>
 {
@@ -322,12 +321,11 @@ Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, Dictionary<string
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Models.Collection;
 using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
-    .Where(where => where.Field("_status", Operator.Equals, "draft"));
+    .Where(where => where.Field("_status").IsEqualTo("draft"));
 
 BulkOperationDTO result = await sdk.Delete("posts", query);
 ```
@@ -1018,12 +1016,11 @@ A query can combine these options freely, and the same `QueryBuilder` is used ac
 All methods of the `QueryBuilder` return the builder itself, allowing them to be chained together.
 
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Models.Collection;
 using PayloadCMS.DotNet.Public.Query;
 
 var query = new QueryBuilder()
-    .Where(where => where.Field("_status", Operator.Equals, "published"))
+    .Where(where => where.Field("_status").IsEqualTo("published"))
     .Sort("createdAt")
     .Limit(10)
     .Page(2);
@@ -1106,12 +1103,11 @@ QueryBuilder Pagination(bool value)
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
 // Every published post, in one response
 var query = new QueryBuilder()
-    .Where(where => where.Field("_status", Operator.Equals, "published"))
+    .Where(where => where.Field("_status").IsEqualTo("published"))
     .Pagination(false);
 
 // Skip the count query, but still cap the result set
@@ -1369,90 +1365,90 @@ Inside the callback:
 
 | Method | Parameters | Description |
 |--------|-----------|-------------|
-| `Field()` | `string field, Operator op, object? value` | Adds a condition on a field. |
+| `Field()` | `string field` | Starts a condition on a field; the comparison method called on the result adds it. |
 | `And()` | `Action<WhereBuilder> callback` | Adds a group of conditions that must all match. |
 | `Or()` | `Action<WhereBuilder> callback` | Adds an alternative; at least one alternative must match. |
 
 #### Field
 
-Each call adds one condition. Conditions on different fields must all match. Several operators on
-the same field are combined; if the same operator is set twice on a field, the last value is used.
+`Field(name)` names the field; a comparison method called on the result adds the condition and
+returns the `WhereBuilder`, so the next `Field()` can follow. Conditions on different fields must
+all match. For several comparisons on one field, call `Field()` again with the same name: they are
+combined, and if the same comparison is set twice on a field, the last value is used. `Field()` on
+its own, with no comparison, adds nothing.
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `field` | `string` | Field name to filter on. Supports dot notation for nested fields. |
-| `op` | `Operator` | Comparison to apply. |
-| `value` | `object?` | Value to compare against: a string, number, boolean, date, list or object. Throws if the value can't be sent as JSON, such as `NaN` or an object that references itself. Later changes to the value are ignored. |
+
+The comparison methods:
+
+| Method | Value | Matches when the field value… |
+|--------|-------|-------------------------------|
+| `IsEqualTo()` | `object?` | equals the value |
+| `IsNotEqualTo()` | `object?` | does not equal the value |
+| `IsGreaterThan()` | `object?` | is greater than the value |
+| `IsGreaterThanOrEqualTo()` | `object?` | is greater than or equal to the value |
+| `IsLessThan()` | `object?` | is less than the value |
+| `IsLessThanOrEqualTo()` | `object?` | is less than or equal to the value |
+| `IsIn()` | `IReadOnlyList<T>` | is one of the values |
+| `IsNotIn()` | `IReadOnlyList<T>` | is none of the values |
+| `ContainsAll()` | `IReadOnlyList<T>` | (an array) contains every one of the values |
+| `Contains()` | `object?` | contains the given string |
+| `IsLike()` | `object?` | contains every word of the given string, in any order, case-insensitive |
+| `IsNotLike()` | `object?` | does not match the given pattern |
+| `Exists()` | `bool`, default `true` | has a value (`true`) or has none (`false`) |
+| `IsWithin()` | `object?` | (a point) lies within the given polygon |
+| `Intersects()` | `object?` | (a geometry) intersects the given geometry |
+| `IsNear()` | `object?` | (a point) is near the given coordinates |
+
+A value can be a string, number, boolean, date, list or object. It throws if it can't be sent as
+JSON, such as `NaN` or an object that references itself, and later changes to it are ignored. The
+list methods take any list or array, such as `["a", "b"]` or a `List<int>`; a `string` is not a list
+here, so `IsIn("abc")` does not compile.
 
 > **Dates:** `DateTime` and `DateTimeOffset` serialize as UTC ISO 8601 timestamps with millisecond precision (`2026-03-01T12:30:45.000Z`); `DateOnly` as a plain date (`2026-03-01`). A `DateTime` with `Kind.Local` is converted to UTC; with no `Kind`, it is treated as UTC.
 
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
 // Published posts with more than 100 views
 var query = new QueryBuilder()
     .Where(where => where
-        .Field("_status", Operator.Equals, "published")
-        .Field("views", Operator.GreaterThan, 100));
+        .Field("_status").IsEqualTo("published")
+        .Field("views").IsGreaterThan(100));
 
 // Serializes to: ?where%5B_status%5D%5Bequals%5D=published&where%5Bviews%5D%5Bgreater_than%5D=100
 ```
 
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
-// A range: two operators on one field
+// A range: two comparisons on one field
 var query = new QueryBuilder()
     .Where(where => where
-        .Field("views", Operator.GreaterThan, 100)
-        .Field("views", Operator.LessThan, 500));
+        .Field("views").IsGreaterThan(100)
+        .Field("views").IsLessThan(500));
 
 // Serializes to: ?where%5Bviews%5D%5Bgreater_than%5D=100&where%5Bviews%5D%5Bless_than%5D=500
 ```
 
-The `Operator` enum supports the following type of comparisons.
-
-```csharp
-public enum Operator
-{
-    Equals,
-    Contains,
-    NotEquals,
-    In,
-    All,
-    NotIn,
-    Exists,
-    GreaterThan,
-    GreaterThanEqual,
-    LessThan,
-    LessThanEqual,
-    Like,
-    NotLike,
-    Within,
-    Intersects,
-    Near,
-}
-```
-
-**Known limitation**: `Operator.Exists` on the `id` field of a collection always returns zero results, regardless of `true` or `false`.
+**Known limitation**: `Exists()` on the `id` field of a collection always returns zero results, regardless of `true` or `false`.
 
 #### And
 
 Adds a group of conditions that must all match. Each call adds one group, and groups can contain
-further `And()` and `Or()` groups. It is also the way to apply the same operator to one field twice:
+further `And()` and `Or()` groups. It is also the way to apply the same comparison to one field twice:
 
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
 // Published posts whose title contains both "release" and "notes"
 var query = new QueryBuilder()
     .Where(where => where
-        .Field("_status", Operator.Equals, "published")
-        .And(group => group.Field("title", Operator.Like, "release"))
-        .And(group => group.Field("title", Operator.Like, "notes")));
+        .Field("_status").IsEqualTo("published")
+        .And(group => group.Field("title").IsLike("release"))
+        .And(group => group.Field("title").IsLike("notes")));
 
 // Serializes to: ?where%5B_status%5D%5Bequals%5D=published&where%5Band%5D%5B0%5D%5Btitle%5D%5Blike%5D=release&where%5Band%5D%5B1%5D%5Btitle%5D%5Blike%5D=notes
 ```
@@ -1463,30 +1459,28 @@ Adds an alternative; at least one alternative must match. Each call adds one alt
 condition inside the same callback must match for that alternative to match.
 
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
 // Published, and in one of two categories
 var query = new QueryBuilder()
     .Where(where => where
-        .Field("_status", Operator.Equals, "published")
-        .Or(alternative => alternative.Field("category", Operator.Equals, "news"))
-        .Or(alternative => alternative.Field("category", Operator.Equals, "blog")));
+        .Field("_status").IsEqualTo("published")
+        .Or(alternative => alternative.Field("category").IsEqualTo("news"))
+        .Or(alternative => alternative.Field("category").IsEqualTo("blog")));
 
 // Serializes to: ?where%5B_status%5D%5Bequals%5D=published&where%5Bor%5D%5B0%5D%5Bcategory%5D%5Bequals%5D=news&where%5Bor%5D%5B1%5D%5Bcategory%5D%5Bequals%5D=blog
 ```
 
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Query;
 
 // Either featured with more than 100 views, or in the "news" category
 var query = new QueryBuilder()
     .Where(where => where
         .Or(alternative => alternative
-            .Field("featured", Operator.Equals, true)
-            .Field("views", Operator.GreaterThan, 100))
-        .Or(alternative => alternative.Field("category", Operator.Equals, "news")));
+            .Field("featured").IsEqualTo(true)
+            .Field("views").IsGreaterThan(100))
+        .Or(alternative => alternative.Field("category").IsEqualTo("news")));
 
 // Serializes to: ?where%5Bor%5D%5B0%5D%5Bfeatured%5D%5Bequals%5D=true&where%5Bor%5D%5B0%5D%5Bviews%5D%5Bgreater_than%5D=100&where%5Bor%5D%5B1%5D%5Bcategory%5D%5Bequals%5D=news
 ```
@@ -1527,7 +1521,6 @@ A call with an empty `on` is ignored, as is a `Sort()` or `SortByDescending()` c
 
 #### Example
 ```csharp
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Models.Collection;
 using PayloadCMS.DotNet.Public.Query;
 
@@ -1538,7 +1531,7 @@ var query = new QueryBuilder()
         join
             .Limit("comments", 5)
             .SortByDescending("comments", "createdAt")
-            .Where("comments", where => where.Field("content", Operator.Contains, "hello"));
+            .Where("comments", where => where.Field("content").Contains("hello"));
     });
 
 PaginatedDocsDTO result = await sdk.Find("posts", query);

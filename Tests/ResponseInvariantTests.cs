@@ -1,6 +1,5 @@
 using System.Net;
 using PayloadCMS.DotNet.Public;
-using PayloadCMS.DotNet.Public.Enums;
 using PayloadCMS.DotNet.Public.Models.Collection;
 using PayloadCMS.DotNet.Public.Query;
 
@@ -323,7 +322,7 @@ public class ResponseInvariantTests
             """);
 
         var result = await sdk.Update("posts", new Dictionary<string, object?>(),
-            new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "T")));
+            new QueryBuilder().Where(where => where.Field("title").IsEqualTo("T")));
 
         Assert.Equal(new[] { "a", "7" }, result.Docs.Select(doc => doc.Id));
         Assert.Equal(2, result.Errors.Count);
@@ -341,7 +340,7 @@ public class ResponseInvariantTests
             """);
 
         var result = await sdk.Delete("posts",
-            new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "T")));
+            new QueryBuilder().Where(where => where.Field("title").IsEqualTo("T")));
 
         Assert.Equal("a", Assert.Single(result.Docs).Id);
         Assert.Equal("b", Assert.Single(result.Errors).Id);
@@ -357,7 +356,7 @@ public class ResponseInvariantTests
         var (sdk, _) = SdkFactory.Create(status, body);
 
         await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Delete("posts",
-            new QueryBuilder().Where(where => where.Field("title", Operator.Equals, "T"))));
+            new QueryBuilder().Where(where => where.Field("title").IsEqualTo("T"))));
     }
 
     // ── PayloadSDKError ────────────────────────────────────────────

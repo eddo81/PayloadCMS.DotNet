@@ -1,6 +1,4 @@
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Internal.Extensions;
-using PayloadCMS.DotNet.Public.Enums;
 
 namespace PayloadCMS.DotNet.Internal.Query;
 
@@ -23,11 +21,11 @@ internal class WhereClause
     /// Sets the value compared against for an operator.
     /// <para>Setting an operator that is already set replaces its value.</para>
     /// </summary>
-    /// <param name="op">The comparison operator.</param>
+    /// <param name="op">The comparison's name on the wire, such as <c>equals</c>.</param>
     /// <param name="value">The value to compare against.</param>
-    public void Set(Operator op, JsonNode? value)
+    public void Set(string op, JsonNode? value)
     {
-        _operators[op.ToStringValue()] = value;
+        _operators[op] = value;
     }
 
     /// <summary>
