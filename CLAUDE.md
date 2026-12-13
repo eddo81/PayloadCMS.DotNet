@@ -19,10 +19,10 @@ All but `README.md` and this file are git-ignored.
 ## TypeScript Source Location
 Local: `C:\Users\Eduardo\Desktop\payload-cms-http-client`
 Read TS source files directly with Read/Glob/Grep when a backport needs them — no HTTP needed.
-The parity reference is not this port but the official `@payloadcms/sdk` 3.93.0 (`qs-esm` 8.0.1,
-since 2026-11-19; 3.67.0 / 7.0.2 before), vendored in the parity harness at
-`C:\Users\Eduardo\Desktop\payload-sdk-parity`. The harness CMS runs Payload 3.93.0 too (Next 15.4.11),
-since 2026-11-19 (`WORKLOG.md` item 37).
+The parity reference is not this port but the official `@payloadcms/sdk` 3.96.0 (`qs-esm` 8.0.1,
+since 2026-12-13; 3.93.0 from 2026-11-19, 3.67.0 / 7.0.2 before), vendored in the parity harness at
+`C:\Users\Eduardo\Desktop\payload-sdk-parity`. The harness CMS runs Payload 3.96.0 too (Next 15.4.11),
+since 2026-12-13 (`WORKLOG.md` items 37 and 58).
 
 ## Project Setup
 - Target: .NET 8.0 only (no net6.0 — do not add it back), nullable enabled, implicit usings enabled
