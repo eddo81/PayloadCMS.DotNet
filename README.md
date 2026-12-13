@@ -1828,7 +1828,7 @@ Payload CMS can be extended with plugins and custom server-side functionality wi
 
 | Method | Parameters | Description |
 |--------|-----------|-------------|
-| `AddCustomParam()` | `string key, object? value` | Registers an arbitrary query-string parameter. Accepts the same values as `Field()`. |
+| `AddCustomParam()` | `string key, object? value` | Registers an arbitrary query-string parameter. Accepts a string, number, boolean, date, list or object, like the comparison methods such as `IsEqualTo()`. |
 
 ```csharp
 using PayloadCMS.DotNet.Public.Extensions;

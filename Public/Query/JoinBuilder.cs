@@ -10,7 +10,6 @@ namespace PayloadCMS.DotNet.Public.Query;
 public class JoinBuilder
 {
     private readonly List<JoinClause> _clauses = new();
-    private readonly Dictionary<string, WhereBuilder> _whereBuilders = new();
 
     /// <summary>
     /// Finds or creates the <see cref="JoinClause"/> for the given join field.
@@ -34,25 +33,6 @@ public class JoinBuilder
         }
 
         return clause;
-    }
-
-    /// <summary>
-    /// Returns the <see cref="WhereBuilder"/> for the given join field.
-    /// <para>Creates and caches a new instance on first access.</para>
-    /// </summary>
-    /// <param name="on">The <c>Join Field</c> name.</param>
-    /// <returns>The cached or newly created builder.</returns>
-    private WhereBuilder GetOrCreateWhereBuilder(string on)
-    {
-        _whereBuilders.TryGetValue(on, out WhereBuilder? builder);
-
-        if (builder == null)
-        {
-            builder = new WhereBuilder();
-            _whereBuilders[on] = builder;
-        }
-
-        return builder;
     }
 
     /// <summary>
@@ -164,11 +144,7 @@ public class JoinBuilder
 
         if (clause != null)
         {
-            var builder = GetOrCreateWhereBuilder(on);
-
-            callback(builder);
-
-            clause.Where = builder.Build();
+            callback(clause.Where);
         }
 
         return this;

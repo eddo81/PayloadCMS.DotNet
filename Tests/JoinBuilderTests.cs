@@ -421,4 +421,46 @@ public class JoinBuilderTests
 
         Assert.False(callbackRan);
     }
+
+    [Fact]
+    public void JoinBuilderWhereBuilderUsedAfterItsCallbackShouldReachTheQuery()
+    {
+        WhereBuilder saved = null!;
+        var query = new QueryBuilder()
+            .Join(joinBuilder => joinBuilder.Where("posts", where =>
+            {
+                saved = where;
+                where.Field("status").IsEqualTo("published");
+            }));
+
+        saved.Field("rating").IsGreaterThan(3);
+
+        var expected = "joins[posts][where][status][equals]=published&joins[posts][where][rating][greater_than]=3";
+
+        Assert.Equal(expected, _encoder.Stringify(query.Build()));
+    }
+
+    [Fact]
+    public void JoinBuilderWhereCallbackThatThrowsShouldKeepTheConditionsAddedBeforeIt()
+    {
+        var query = new QueryBuilder();
+
+        Assert.Throws<ArgumentException>(() => query.Join(joinBuilder => joinBuilder.Where("posts", where => where
+            .Field("status").IsEqualTo("published")
+            .Field("rating").IsGreaterThan(double.NaN))));
+
+        Assert.Equal("joins[posts][where][status][equals]=published", _encoder.Stringify(query.Build()));
+    }
+
+    [Fact]
+    public void JoinBuilderUsedAfterItsCallbackShouldReachTheQuery()
+    {
+        JoinBuilder saved = null!;
+        var query = new QueryBuilder()
+            .Join(joinBuilder => saved = joinBuilder);
+
+        saved.Limit("posts", 1);
+
+        Assert.Equal("joins[posts][limit]=1", _encoder.Stringify(query.Build()));
+    }
 }

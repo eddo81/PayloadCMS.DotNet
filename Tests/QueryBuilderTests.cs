@@ -660,6 +660,54 @@ public class QueryBuilderTests
     }
 
     [Fact]
+    public void WhereBuilderUsedAfterItsCallbackShouldReachTheQuery()
+    {
+        WhereBuilder saved = null!;
+        var query = new QueryBuilder()
+            .Where(where => saved = where.Field("status").IsEqualTo("published"));
+
+        saved.Field("rating").IsGreaterThan(3);
+
+        Assert.Equal("where[status][equals]=published&where[rating][greater_than]=3", _encoder.Stringify(query.Build()));
+    }
+
+    [Fact]
+    public void WhereAndGroupBuilderUsedAfterItsCallbackShouldReachTheQuery()
+    {
+        WhereBuilder saved = null!;
+        var query = new QueryBuilder()
+            .Where(where => where.And(group => saved = group.Field("status").IsEqualTo("published")));
+
+        saved.Field("rating").IsGreaterThan(3);
+
+        Assert.Equal("where[and][0][status][equals]=published&where[and][0][rating][greater_than]=3", _encoder.Stringify(query.Build()));
+    }
+
+    [Fact]
+    public void WhereOrGroupBuilderUsedAfterItsCallbackShouldReachTheQuery()
+    {
+        WhereBuilder saved = null!;
+        var query = new QueryBuilder()
+            .Where(where => where.Or(group => saved = group.Field("status").IsEqualTo("published")));
+
+        saved.Field("rating").IsGreaterThan(3);
+
+        Assert.Equal("where[or][0][status][equals]=published&where[or][0][rating][greater_than]=3", _encoder.Stringify(query.Build()));
+    }
+
+    [Fact]
+    public void WhereCallbackThatThrowsShouldKeepTheConditionsAddedBeforeIt()
+    {
+        var query = new QueryBuilder();
+
+        Assert.Throws<ArgumentException>(() => query.Where(where => where
+            .Field("status").IsEqualTo("published")
+            .Field("rating").IsGreaterThan(double.NaN)));
+
+        Assert.Equal("where[status][equals]=published", _encoder.Stringify(query.Build()));
+    }
+
+    [Fact]
     public void FieldMethodsShouldEachSendTheirOperator()
     {
         var params_ = new QueryBuilder()

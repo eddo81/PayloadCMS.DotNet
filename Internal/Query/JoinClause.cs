@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using PayloadCMS.DotNet.Public.Query;
 
 namespace PayloadCMS.DotNet.Internal.Query;
 
@@ -16,7 +17,9 @@ internal class JoinClause
     public int? Page;
     public string? Sort;
     public bool? Count;
-    public JsonObject? Where;
+
+    /// <summary>The filter conditions for this join field's documents.</summary>
+    public readonly WhereBuilder Where = new WhereBuilder();
 
     /// <summary>Whether this join field is switched off for the query.</summary>
     public bool Disabled;
@@ -54,10 +57,11 @@ internal class JoinClause
             join["count"] = Count;
         }
 
-        if (Where != null)
+        var where = Where.Build();
+
+        if (where != null)
         {
-            // A node can belong to one tree only, so it is attached as a copy.
-            join["where"] = Where.DeepClone();
+            join["where"] = where;
         }
 
         return join;
