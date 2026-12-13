@@ -9,7 +9,8 @@ namespace PayloadCMS.DotNet.Public;
 /// <para>Captures the HTTP status code, the originating response, the raw response
 /// body, and a typed list of error entries parsed from that body.</para>
 /// <para>Thrown by <see cref="PayloadSDK"/> on non-2xx responses, except a bulk
-/// <c>Update</c> or <c>Delete</c> that partly succeeded — those return their result instead.</para>
+/// <c>Update</c> or <c>Delete</c> whose response reports per-document errors — those return their
+/// result instead, even when no document was written.</para>
 /// </summary>
 public class PayloadSDKError : Exception
 {

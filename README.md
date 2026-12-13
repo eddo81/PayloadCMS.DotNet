@@ -245,7 +245,7 @@ DocumentDTO document = await sdk.UpdateById("posts", "123", data);
 
 ### Update
 
-Bulk-updates all documents matching a query. Supports file uploads. If some documents cannot be updated the operation does not throw: `Docs` carries those that were written, `Errors` the rest.
+Bulk-updates all documents matching a query. Supports file uploads. If any documents cannot be updated the operation does not throw: `Docs` carries those that were written, `Errors` the rest. When none were written, `Docs` is empty, so check `Errors` rather than relying on an exception.
 
 ```csharp
 Task<BulkOperationDTO> Update(string slug, Dictionary<string, object?> data, QueryBuilder query, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
@@ -306,7 +306,7 @@ DocumentDTO document = await sdk.DeleteById("posts", "123");
 
 ### Delete
 
-Bulk-deletes all documents matching a query. As with `Update()`, a partial failure returns the result rather than throwing.
+Bulk-deletes all documents matching a query. As with `Update()`, documents that could not be deleted are reported in `Errors` rather than thrown, even when none were deleted.
 
 ```csharp
 Task<BulkOperationDTO> Delete(string slug, QueryBuilder query, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
@@ -665,7 +665,8 @@ MeResultDTO me = await sdk.Me("users");
 // me.Token      — "eyJhbGciOi..."
 // me.Exp        — 1700000000
 // me.Collection — "users"
-// me.Strategy   — "local-jwt"
+// me.Message    — "Account"
+// The authentication strategy is on the user document: me.User?.Json["_strategy"] — "local-jwt"
 ```
 
 ### Refresh token
@@ -1433,7 +1434,7 @@ var query = new QueryBuilder()
 // Serializes to: ?where%5Bviews%5D%5Bgreater_than%5D=100&where%5Bviews%5D%5Bless_than%5D=500
 ```
 
-**Known limitation**: `Exists()` on the `id` field of a collection always returns zero results, regardless of `true` or `false`.
+**Known limitation**: with the MongoDB adapter, `Exists()` on the `id` field of a collection always returns zero results, regardless of `true` or `false`.
 
 #### And
 
@@ -1626,6 +1627,7 @@ Returned by paginated read operations (`Find()`, `FindVersions()`, `FindGlobalVe
 | `HasPrevPage` | `bool` | Whether a previous page exists. |
 | `NextPage` | `int?` | Next page number. |
 | `PrevPage` | `int?` | Previous page number. |
+| `PagingCounter` | `int` | 1-based position, in the whole result, of the first document on this page. |
 
 ### TotalDocsDTO
 
@@ -1642,16 +1644,17 @@ Returned by bulk write operations (`Update()`, `Delete()`). Maps to Payload's `B
 | Property | Type | Description |
 |----------|------|-------------|
 | `Docs` | `List<DocumentDTO>` | Documents successfully affected by the operation. |
-| `Errors` | `List<BulkOperationErrorDTO>` | Per-document errors, if any. Each has `Id` and `Message`. |
+| `Errors` | `List<BulkOperationErrorDTO>` | Per-document errors, if any. Each has `Id`, `Message` and `IsPublic`: when `IsPublic` is `false`, the server has replaced the original message with a generic one (`"Something went wrong."`), which happens for unexpected errors unless Payload runs with `debug` on. |
+| `Message` | `string` | The server's summary, e.g. `"Updated 2 Posts successfully."` |
 
 ### Auth DTOs
 
 | DTO | Returned by | Properties |
 |-----|-------------|------------|
 | `LoginResultDTO` | `Login()` | `Token`, `Exp`, `User` (DocumentDTO), `Message` |
-| `MeResultDTO` | `Me()` | `User`, `Token`, `Exp`, `Collection`, `Strategy` |
-| `RefreshResultDTO` | `RefreshToken()` | `RefreshedToken`, `Exp`, `User` |
-| `ResetPasswordResultDTO` | `ResetPassword()` | `User`, `Token` |
+| `MeResultDTO` | `Me()` | `User`, `Token`, `Exp`, `Collection`, `Message` |
+| `RefreshResultDTO` | `RefreshToken()` | `RefreshedToken`, `Exp`, `User`, `Message` |
+| `ResetPasswordResultDTO` | `ResetPassword()` | `User`, `Token`, `Message` |
 | `MessageDTO` | `ForgotPassword()`, `VerifyEmail()`, `Logout()`, `Unlock()` | `Message` |
 
 ### RequestErrorDTO
@@ -1669,7 +1672,7 @@ See [Error Handling](#error-handling) for usage examples.
 
 ## Error Handling
 
-`PayloadSDKError` is thrown when a Payload CMS REST API request fails with a non-2xx status code. The one exception is a bulk `Update()` or `Delete()` that partly succeeded — see [Update](#update).
+`PayloadSDKError` is thrown when a Payload CMS REST API request fails with a non-2xx status code. The one exception is a bulk `Update()` or `Delete()` whose response reports per-document errors: it returns its result, even when no document was written — see [Update](#update).
 
 Other failures surface as .NET's own exceptions: `OperationCanceledException` when the request is cancelled or the client's timeout elapses, `HttpRequestException` when the server cannot be reached, and `System.Text.Json.JsonException` when a successful response body is not a JSON object. An invalid query value throws as soon as it is passed to `Field()` or `AddCustomParam()` (see [Field](#field)). A slug, id or token that is empty, `.` or `..` throws `ArgumentException`, and no request is sent.
 

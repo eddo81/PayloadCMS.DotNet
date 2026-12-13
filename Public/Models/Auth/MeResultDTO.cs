@@ -17,8 +17,8 @@ public sealed class MeResultDTO
     public long Exp { get; set; } = 0;
     /// <summary>The collection the user belongs to.</summary>
     public string Collection { get; set; } = "";
-    /// <summary>The authentication strategy in use.</summary>
-    public string Strategy { get; set; } = "";
+    /// <summary>The message returned by the endpoint.</summary>
+    public string Message { get; set; } = "";
 
     /// <summary>
     /// Maps a plain JSON object into a <see cref="MeResultDTO"/>.
@@ -49,9 +49,9 @@ public sealed class MeResultDTO
             dto.Collection = collectionValue;
         }
 
-        if (json.ContainsKey("strategy") && json["strategy"].TryConvertString() is string strategyValue)
+        if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
         {
-            dto.Strategy = strategyValue;
+            dto.Message = messageValue;
         }
 
         return dto;

@@ -26,6 +26,8 @@ public sealed class PaginatedDocsDTO
     public int? NextPage { get; set; } = null;
     /// <summary>The previous page number, if one exists.</summary>
     public int? PrevPage { get; set; } = null;
+    /// <summary>The 1-based position, in the whole result, of the first document on this page.</summary>
+    public int PagingCounter { get; set; } = 1;
 
     /// <summary>
     /// Maps a paginated JSON response into a <see cref="PaginatedDocsDTO"/>.
@@ -85,6 +87,11 @@ public sealed class PaginatedDocsDTO
         if (json.ContainsKey("prevPage"))
         {
             dto.PrevPage = json["prevPage"].TryConvertInt();
+        }
+
+        if (json.ContainsKey("pagingCounter"))
+        {
+            dto.PagingCounter = json["pagingCounter"].TryConvertInt() ?? dto.PagingCounter;
         }
 
         return dto;

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Public.Models.Errors;
 
 namespace PayloadCMS.DotNet.Public.Models.Collection;
@@ -13,6 +14,8 @@ public sealed class BulkOperationDTO
     public List<DocumentDTO> Docs { get; set; } = new();
     /// <summary>Any per-document errors that occurred during the operation.</summary>
     public List<BulkOperationErrorDTO> Errors { get; set; } = new();
+    /// <summary>The message returned by the endpoint.</summary>
+    public string Message { get; set; } = "";
 
     internal static BulkOperationDTO FromJson(JsonObject json)
     {
@@ -38,6 +41,11 @@ public sealed class BulkOperationDTO
                     dto.Errors.Add(BulkOperationErrorDTO.FromJson(errorItem));
                 }
             }
+        }
+
+        if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
+        {
+            dto.Message = messageValue;
         }
 
         return dto;

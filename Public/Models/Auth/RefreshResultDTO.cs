@@ -15,6 +15,8 @@ public sealed class RefreshResultDTO
     public long Exp { get; set; } = 0;
     /// <summary>The authenticated user document.</summary>
     public DocumentDTO User { get; set; } = new();
+    /// <summary>The message returned by the endpoint.</summary>
+    public string Message { get; set; } = "";
 
     /// <summary>
     /// Maps a plain JSON object into a <see cref="RefreshResultDTO"/>.
@@ -38,6 +40,11 @@ public sealed class RefreshResultDTO
         if (json.ContainsKey("user") && json["user"] is JsonObject userObject)
         {
             dto.User = DocumentDTO.FromJson(userObject);
+        }
+
+        if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
+        {
+            dto.Message = messageValue;
         }
 
         return dto;

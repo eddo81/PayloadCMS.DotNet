@@ -190,7 +190,7 @@ public class ResponseInvariantTests
             {
               "docs": [{ "id": "a" }, { "id": "b" }],
               "totalDocs": 12, "limit": 2, "totalPages": 6, "page": 3,
-              "hasNextPage": true, "hasPrevPage": true, "nextPage": 4, "prevPage": 2
+              "hasNextPage": true, "hasPrevPage": true, "nextPage": 4, "prevPage": 2, "pagingCounter": 5
             }
             """);
 
@@ -203,6 +203,7 @@ public class ResponseInvariantTests
         Assert.True(page.HasPrevPage);
         Assert.Equal(4, page.NextPage);
         Assert.Equal(2, page.PrevPage);
+        Assert.Equal(5, page.PagingCounter);
     }
 
     [Theory]
@@ -215,10 +216,11 @@ public class ResponseInvariantTests
     [InlineData("9007199254740993", 1)]
     public async Task Find_NumberFields_AreReadAsInt(string raw, int expected)
     {
-        var page = await FindWith("{ \"docs\": [], \"totalDocs\": " + raw + ", \"page\": " + raw + " }");
+        var page = await FindWith("{ \"docs\": [], \"totalDocs\": " + raw + ", \"page\": " + raw + ", \"pagingCounter\": " + raw + " }");
 
         Assert.Equal(expected, page.TotalDocs);
         Assert.Equal(expected, page.Page);
+        Assert.Equal(expected, page.PagingCounter);
     }
 
     [Theory]
@@ -229,7 +231,8 @@ public class ResponseInvariantTests
     {
         var page = await FindWith(
             "{ \"docs\": [], \"totalDocs\": " + raw + ", \"limit\": " + raw + ", \"totalPages\": " + raw +
-            ", \"page\": " + raw + ", \"nextPage\": " + raw + ", \"prevPage\": " + raw + " }");
+            ", \"page\": " + raw + ", \"nextPage\": " + raw + ", \"prevPage\": " + raw +
+            ", \"pagingCounter\": " + raw + " }");
 
         Assert.Equal(0, page.TotalDocs);
         Assert.Equal(10, page.Limit);
@@ -237,6 +240,7 @@ public class ResponseInvariantTests
         Assert.Null(page.Page);
         Assert.Null(page.NextPage);
         Assert.Null(page.PrevPage);
+        Assert.Equal(1, page.PagingCounter);
     }
 
     [Fact]
@@ -317,7 +321,8 @@ public class ResponseInvariantTests
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """
             {
               "docs": [{ "id": "a" }, 5, { "id": 7 }],
-              "errors": [{ "id": 8, "message": "Locked" }, "x", { "id": "c", "message": 3 }]
+              "errors": [{ "id": 8, "message": "Locked", "isPublic": true }, "x", { "id": "c", "message": 3, "isPublic": "true" }],
+              "message": "Unable to update 2 out of 4 Posts."
             }
             """);
 
@@ -328,8 +333,11 @@ public class ResponseInvariantTests
         Assert.Equal(2, result.Errors.Count);
         Assert.Equal("8", result.Errors[0].Id);
         Assert.Equal("Locked", result.Errors[0].Message);
+        Assert.True(result.Errors[0].IsPublic);
         Assert.Equal("c", result.Errors[1].Id);
         Assert.Equal("", result.Errors[1].Message);
+        Assert.False(result.Errors[1].IsPublic);
+        Assert.Equal("Unable to update 2 out of 4 Posts.", result.Message);
     }
 
     [Fact]
@@ -422,7 +430,7 @@ public class ResponseInvariantTests
     public async Task Me_MapsEveryField_AndAMissingUserIsNull()
     {
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """
-            { "user": { "id": "u" }, "token": "t", "exp": 17.9, "collection": "users", "strategy": "local-jwt" }
+            { "user": { "id": "u" }, "token": "t", "exp": 17.9, "collection": "users", "message": "Account" }
             """);
 
         var me = await sdk.Me("users");
@@ -431,7 +439,7 @@ public class ResponseInvariantTests
         Assert.Equal("t", me.Token);
         Assert.Equal(17, me.Exp);
         Assert.Equal("users", me.Collection);
-        Assert.Equal("local-jwt", me.Strategy);
+        Assert.Equal("Account", me.Message);
 
         var (anonymousSdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "user": null, "message": "Account" }""");
         var anonymous = await anonymousSdk.Me("users");
@@ -443,7 +451,7 @@ public class ResponseInvariantTests
     public async Task RefreshToken_MapsEveryField()
     {
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """
-            { "refreshedToken": "r", "exp": 99, "user": { "id": "u" } }
+            { "message": "Token refresh successful", "refreshedToken": "r", "exp": 99, "user": { "id": "u" } }
             """);
 
         var refresh = await sdk.RefreshToken("users");
@@ -451,6 +459,7 @@ public class ResponseInvariantTests
         Assert.Equal("r", refresh.RefreshedToken);
         Assert.Equal(99, refresh.Exp);
         Assert.Equal("u", refresh.User!.Id);
+        Assert.Equal("Token refresh successful", refresh.Message);
     }
 
     [Theory]
@@ -476,12 +485,13 @@ public class ResponseInvariantTests
     [Fact]
     public async Task ResetPassword_MapsEveryField()
     {
-        var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "user": { "id": "u" }, "token": "t" }""");
+        var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "message": "Password reset successfully.", "user": { "id": "u" }, "token": "t" }""");
 
         var reset = await sdk.ResetPassword("users", new Dictionary<string, object?>());
 
         Assert.Equal("u", reset.User!.Id);
         Assert.Equal("t", reset.Token);
+        Assert.Equal("Password reset successfully.", reset.Message);
     }
 
     [Theory]

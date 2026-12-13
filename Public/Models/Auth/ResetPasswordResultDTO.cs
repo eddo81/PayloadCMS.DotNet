@@ -13,6 +13,8 @@ public sealed class ResetPasswordResultDTO
     public DocumentDTO User { get; set; } = new();
     /// <summary>The JWT token issued after the reset, if any.</summary>
     public string Token { get; set; } = "";
+    /// <summary>The message returned by the endpoint.</summary>
+    public string Message { get; set; } = "";
 
     /// <summary>
     /// Maps a plain JSON object into a <see cref="ResetPasswordResultDTO"/>.
@@ -31,6 +33,11 @@ public sealed class ResetPasswordResultDTO
         if (json.ContainsKey("token") && json["token"].TryConvertString() is string tokenValue)
         {
             dto.Token = tokenValue;
+        }
+
+        if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
+        {
+            dto.Message = messageValue;
         }
 
         return dto;
