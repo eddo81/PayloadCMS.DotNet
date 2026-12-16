@@ -9,14 +9,18 @@ namespace PayloadCMS.DotNet.Public.Models.Auth;
 /// </summary>
 public sealed class RefreshResultDTO
 {
+    /// <summary>The full raw JSON of the response.</summary>
+    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The new JWT token.</summary>
     public string RefreshedToken { get; set; } = "";
     /// <summary>The token expiration as a Unix timestamp, in seconds.</summary>
     public long Exp { get; set; } = 0;
     /// <summary>The authenticated user document.</summary>
     public DocumentDTO User { get; set; } = new();
-    /// <summary>The message returned by the endpoint.</summary>
-    public string Message { get; set; } = "";
+    /// <summary>Whether the server also set the token as a cookie.</summary>
+    public bool SetCookie { get; set; } = false;
+    /// <summary>The authentication strategy in use.</summary>
+    public string Strategy { get; set; } = "";
 
     /// <summary>
     /// Maps a plain JSON object into a <see cref="RefreshResultDTO"/>.
@@ -26,6 +30,8 @@ public sealed class RefreshResultDTO
     internal static RefreshResultDTO FromJson(JsonObject json)
     {
         var dto = new RefreshResultDTO();
+
+        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("refreshedToken") && json["refreshedToken"].TryConvertString() is string refreshedTokenValue)
         {
@@ -42,9 +48,14 @@ public sealed class RefreshResultDTO
             dto.User = DocumentDTO.FromJson(userObject);
         }
 
-        if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
+        if (json.ContainsKey("setCookie") && json["setCookie"].TryConvertBool() is bool setCookieValue)
         {
-            dto.Message = messageValue;
+            dto.SetCookie = setCookieValue;
+        }
+
+        if (json.ContainsKey("strategy") && json["strategy"].TryConvertString() is string strategyValue)
+        {
+            dto.Strategy = strategyValue;
         }
 
         return dto;

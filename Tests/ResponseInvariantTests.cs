@@ -321,8 +321,7 @@ public class ResponseInvariantTests
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """
             {
               "docs": [{ "id": "a" }, 5, { "id": 7 }],
-              "errors": [{ "id": 8, "message": "Locked", "isPublic": true }, "x", { "id": "c", "message": 3, "isPublic": "true" }],
-              "message": "Unable to update 2 out of 4 Posts."
+              "errors": [{ "id": 8, "message": "Locked" }, "x", { "id": "c", "message": 3 }]
             }
             """);
 
@@ -333,11 +332,8 @@ public class ResponseInvariantTests
         Assert.Equal(2, result.Errors.Count);
         Assert.Equal("8", result.Errors[0].Id);
         Assert.Equal("Locked", result.Errors[0].Message);
-        Assert.True(result.Errors[0].IsPublic);
         Assert.Equal("c", result.Errors[1].Id);
         Assert.Equal("", result.Errors[1].Message);
-        Assert.False(result.Errors[1].IsPublic);
-        Assert.Equal("Unable to update 2 out of 4 Posts.", result.Message);
     }
 
     [Fact]
@@ -430,7 +426,7 @@ public class ResponseInvariantTests
     public async Task Me_MapsEveryField_AndAMissingUserIsNull()
     {
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """
-            { "user": { "id": "u" }, "token": "t", "exp": 17.9, "collection": "users", "message": "Account" }
+            { "user": { "id": "u" }, "token": "t", "exp": 17.9, "collection": "users", "strategy": "local-jwt", "message": "Account" }
             """);
 
         var me = await sdk.Me("users");
@@ -439,6 +435,7 @@ public class ResponseInvariantTests
         Assert.Equal("t", me.Token);
         Assert.Equal(17, me.Exp);
         Assert.Equal("users", me.Collection);
+        Assert.Equal("local-jwt", me.Strategy);
         Assert.Equal("Account", me.Message);
 
         var (anonymousSdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "user": null, "message": "Account" }""");
@@ -451,7 +448,7 @@ public class ResponseInvariantTests
     public async Task RefreshToken_MapsEveryField()
     {
         var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """
-            { "message": "Token refresh successful", "refreshedToken": "r", "exp": 99, "user": { "id": "u" } }
+            { "refreshedToken": "r", "exp": 99, "setCookie": true, "strategy": "local-jwt", "user": { "id": "u" } }
             """);
 
         var refresh = await sdk.RefreshToken("users");
@@ -459,7 +456,13 @@ public class ResponseInvariantTests
         Assert.Equal("r", refresh.RefreshedToken);
         Assert.Equal(99, refresh.Exp);
         Assert.Equal("u", refresh.User!.Id);
-        Assert.Equal("Token refresh successful", refresh.Message);
+        Assert.True(refresh.SetCookie);
+        Assert.Equal("local-jwt", refresh.Strategy);
+
+        var (stringSdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "refreshedToken": "r", "setCookie": "true" }""");
+        var stringFlag = await stringSdk.RefreshToken("users");
+
+        Assert.False(stringFlag.SetCookie);
     }
 
     [Theory]
@@ -485,13 +488,12 @@ public class ResponseInvariantTests
     [Fact]
     public async Task ResetPassword_MapsEveryField()
     {
-        var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "message": "Password reset successfully.", "user": { "id": "u" }, "token": "t" }""");
+        var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, """{ "user": { "id": "u" }, "token": "t" }""");
 
         var reset = await sdk.ResetPassword("users", new Dictionary<string, object?>());
 
         Assert.Equal("u", reset.User!.Id);
         Assert.Equal("t", reset.Token);
-        Assert.Equal("Password reset successfully.", reset.Message);
     }
 
     [Theory]
@@ -505,5 +507,48 @@ public class ResponseInvariantTests
         var result = await sdk.ForgotPassword("users", new Dictionary<string, object?>());
 
         Assert.Equal(expected, result.Message);
+    }
+
+    [Fact]
+    public async Task EveryResult_KeepsTheWholeResponseInJson()
+    {
+        static PayloadSDK SdkFor(string body)
+        {
+            return SdkFactory.Create(HttpStatusCode.OK, body).Item1;
+        }
+
+        static void AssertKeys(Dictionary<string, object?> json, params string[] keys)
+        {
+            Assert.Equal(keys.OrderBy(key => key, StringComparer.Ordinal), json.Keys.OrderBy(key => key, StringComparer.Ordinal));
+            Assert.Equal(1, json["extra"]);
+        }
+
+        var page = await SdkFor("""{ "docs": [{ "id": "a" }], "totalDocs": 1, "pagingCounter": 1, "extra": 1 }""").Find("posts");
+        AssertKeys(page.Json, "docs", "totalDocs", "pagingCounter", "extra");
+        Assert.Equal("a", ((Dictionary<string, object?>)Assert.Single((List<object?>)page.Json["docs"]!)!)["id"]);
+
+        var bulk = await SdkFor("""{ "docs": [], "errors": [{ "id": "b", "message": "Locked", "extra": 1 }], "message": "m", "extra": 1 }""")
+            .Update("posts", new Dictionary<string, object?>(), new QueryBuilder().Where(where => where.Field("title").IsEqualTo("T")));
+        AssertKeys(bulk.Json, "docs", "errors", "message", "extra");
+        AssertKeys(Assert.Single(bulk.Errors).Json, "id", "message", "extra");
+
+        var count = await SdkFor("""{ "totalDocs": 3, "extra": 1 }""").Count("posts");
+        AssertKeys(count.Json, "totalDocs", "extra");
+
+        var login = await SdkFor("""{ "token": "t", "user": { "id": "u" }, "message": "m", "extra": 1 }""").Login("users", new Dictionary<string, object?>());
+        AssertKeys(login.Json, "token", "user", "message", "extra");
+
+        var me = await SdkFor("""{ "user": null, "message": "Account", "extra": 1 }""").Me("users");
+        AssertKeys(me.Json, "user", "message", "extra");
+        Assert.Null(me.Json["user"]);
+
+        var refresh = await SdkFor("""{ "refreshedToken": "r", "message": "m", "extra": 1 }""").RefreshToken("users");
+        AssertKeys(refresh.Json, "refreshedToken", "message", "extra");
+
+        var reset = await SdkFor("""{ "token": "t", "message": "m", "extra": 1 }""").ResetPassword("users", new Dictionary<string, object?>());
+        AssertKeys(reset.Json, "token", "message", "extra");
+
+        var message = await SdkFor("""{ "message": "Sent", "extra": 1 }""").ForgotPassword("users", new Dictionary<string, object?>());
+        AssertKeys(message.Json, "message", "extra");
     }
 }

@@ -9,6 +9,8 @@ namespace PayloadCMS.DotNet.Public.Models.Auth;
 /// </summary>
 public sealed class MeResultDTO
 {
+    /// <summary>The full raw JSON of the response.</summary>
+    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The authenticated user, or <c>null</c> when the request is not authenticated.</summary>
     public DocumentDTO? User { get; set; } = null;
     /// <summary>The active JWT token.</summary>
@@ -17,6 +19,8 @@ public sealed class MeResultDTO
     public long Exp { get; set; } = 0;
     /// <summary>The collection the user belongs to.</summary>
     public string Collection { get; set; } = "";
+    /// <summary>The authentication strategy in use.</summary>
+    public string Strategy { get; set; } = "";
     /// <summary>The message returned by the endpoint.</summary>
     public string Message { get; set; } = "";
 
@@ -28,6 +32,8 @@ public sealed class MeResultDTO
     internal static MeResultDTO FromJson(JsonObject json)
     {
         var dto = new MeResultDTO();
+
+        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("user") && json["user"] is JsonObject userObject)
         {
@@ -47,6 +53,11 @@ public sealed class MeResultDTO
         if (json.ContainsKey("collection") && json["collection"].TryConvertString() is string collectionValue)
         {
             dto.Collection = collectionValue;
+        }
+
+        if (json.ContainsKey("strategy") && json["strategy"].TryConvertString() is string strategyValue)
+        {
+            dto.Strategy = strategyValue;
         }
 
         if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)

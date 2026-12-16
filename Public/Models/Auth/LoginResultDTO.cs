@@ -9,6 +9,8 @@ namespace PayloadCMS.DotNet.Public.Models.Auth;
 /// </summary>
 public sealed class LoginResultDTO
 {
+    /// <summary>The full raw JSON of the response.</summary>
+    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The JWT token issued on login.</summary>
     public string Token { get; set; } = "";
     /// <summary>The token expiration as a Unix timestamp, in seconds.</summary>
@@ -26,6 +28,8 @@ public sealed class LoginResultDTO
     internal static LoginResultDTO FromJson(JsonObject json)
     {
         var dto = new LoginResultDTO();
+
+        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("token") && json["token"].TryConvertString() is string tokenValue)
         {

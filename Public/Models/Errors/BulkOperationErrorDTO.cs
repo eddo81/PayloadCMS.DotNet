@@ -11,19 +11,18 @@ namespace PayloadCMS.DotNet.Public.Models.Errors;
 /// </summary>
 public sealed class BulkOperationErrorDTO
 {
+    /// <summary>The full raw JSON for this entry.</summary>
+    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The ID of the document that failed.</summary>
     public string Id { get; set; } = "";
     /// <summary>The error message.</summary>
     public string Message { get; set; } = "";
-    /// <summary>
-    /// Whether the server marked <see cref="Message"/> as safe to show. When <c>false</c>, the server
-    /// has replaced the original message with a generic one.
-    /// </summary>
-    public bool IsPublic { get; set; } = false;
 
     internal static BulkOperationErrorDTO FromJson(JsonObject json)
     {
         var dto = new BulkOperationErrorDTO();
+
+        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("id") && json["id"].TryConvertString() is string idValue)
         {
@@ -39,11 +38,6 @@ public sealed class BulkOperationErrorDTO
         if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
         {
             dto.Message = messageValue;
-        }
-
-        if (json.ContainsKey("isPublic") && json["isPublic"].TryConvertBool() is bool isPublicValue)
-        {
-            dto.IsPublic = isPublicValue;
         }
 
         return dto;

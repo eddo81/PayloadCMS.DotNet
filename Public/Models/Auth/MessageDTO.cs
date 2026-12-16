@@ -9,6 +9,8 @@ namespace PayloadCMS.DotNet.Public.Models.Auth;
 /// </summary>
 public sealed class MessageDTO
 {
+    /// <summary>The full raw JSON of the response.</summary>
+    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The message returned by the endpoint.</summary>
     public string Message { get; set; } = "";
 
@@ -20,6 +22,8 @@ public sealed class MessageDTO
     internal static MessageDTO FromJson(JsonObject json)
     {
         var dto = new MessageDTO();
+
+        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
         {

@@ -665,8 +665,8 @@ MeResultDTO me = await sdk.Me("users");
 // me.Token      — "eyJhbGciOi..."
 // me.Exp        — 1700000000
 // me.Collection — "users"
+// me.Strategy   — "local-jwt"
 // me.Message    — "Account"
-// The authentication strategy is on the user document: me.User?.Json["_strategy"] — "local-jwt"
 ```
 
 ### Refresh token
@@ -692,6 +692,8 @@ RefreshResultDTO result = await sdk.RefreshToken("users");
 // result.RefreshedToken — "eyJhbGciOi..."
 // result.Exp            — 1700003600
 // result.User           — DocumentDTO
+// result.SetCookie      — true
+// result.Strategy       — "local-jwt"
 ```
 
 ### Forgot password
@@ -1552,7 +1554,7 @@ var query = new QueryBuilder()
 
 ## DTOs
 
-The included DTOs provide a common transport-level representation of Payload CMS REST API responses. They are not intended to be your final domain models. `DocumentDTO` captures the universal fields (`Id`, `CreatedAt`, `UpdatedAt`) and exposes the full response as a raw `Dictionary<string, object?>`.
+The included DTOs provide a common transport-level representation of Payload CMS REST API responses. They are not intended to be your final domain models. `DocumentDTO` captures the universal fields (`Id`, `CreatedAt`, `UpdatedAt`). Every DTO has a `Json` property, a `Dictionary<string, object?>` holding the whole JSON object it was read from, so a field the typed properties do not cover is still available.
 
 The DTOs can be mapped to richer, strongly typed models in your own application. A convenient way to do this is with a `DocumentDTO` extension method using `System.Text.Json`. Property names are matched case-insensitively by default, while `[JsonPropertyName]` can be used when explicit mappings are needed:
 
@@ -1618,6 +1620,7 @@ Returned by paginated read operations (`Find()`, `FindVersions()`, `FindGlobalVe
 
 | Property | Type | Description |
 |----------|------|-------------|
+| `Json` | `Dictionary<string, object?>` | The full raw response. |
 | `Docs` | `List<DocumentDTO>` | List of documents. |
 | `TotalDocs` | `int` | Total matching documents. |
 | `TotalPages` | `int` | Total pages. |
@@ -1635,6 +1638,7 @@ Returned by `Count()`.
 
 | Property | Type | Description |
 |----------|------|-------------|
+| `Json` | `Dictionary<string, object?>` | The full raw response. |
 | `TotalDocs` | `int` | Total matching documents. |
 
 ### BulkOperationDTO
@@ -1643,18 +1647,20 @@ Returned by bulk write operations (`Update()`, `Delete()`). Maps to Payload's `B
 
 | Property | Type | Description |
 |----------|------|-------------|
+| `Json` | `Dictionary<string, object?>` | The full raw response. |
 | `Docs` | `List<DocumentDTO>` | Documents successfully affected by the operation. |
-| `Errors` | `List<BulkOperationErrorDTO>` | Per-document errors, if any. Each has `Id`, `Message` and `IsPublic`: when `IsPublic` is `false`, the server has replaced the original message with a generic one (`"Something went wrong."`), which happens for unexpected errors unless Payload runs with `debug` on. |
-| `Message` | `string` | The server's summary, e.g. `"Updated 2 Posts successfully."` |
+| `Errors` | `List<BulkOperationErrorDTO>` | Per-document errors, if any. Each has `Json` (the raw entry), `Id` and `Message`. |
 
 ### Auth DTOs
+
+Each also has `Json`, the full raw response.
 
 | DTO | Returned by | Properties |
 |-----|-------------|------------|
 | `LoginResultDTO` | `Login()` | `Token`, `Exp`, `User` (DocumentDTO), `Message` |
-| `MeResultDTO` | `Me()` | `User`, `Token`, `Exp`, `Collection`, `Message` |
-| `RefreshResultDTO` | `RefreshToken()` | `RefreshedToken`, `Exp`, `User`, `Message` |
-| `ResetPasswordResultDTO` | `ResetPassword()` | `User`, `Token`, `Message` |
+| `MeResultDTO` | `Me()` | `User`, `Token`, `Exp`, `Collection`, `Strategy`, `Message` |
+| `RefreshResultDTO` | `RefreshToken()` | `RefreshedToken`, `Exp`, `User`, `SetCookie`, `Strategy` |
+| `ResetPasswordResultDTO` | `ResetPassword()` | `User`, `Token` |
 | `MessageDTO` | `ForgotPassword()`, `VerifyEmail()`, `Logout()`, `Unlock()` | `Message` |
 
 ### RequestErrorDTO
