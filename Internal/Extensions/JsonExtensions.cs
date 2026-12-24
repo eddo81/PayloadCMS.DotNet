@@ -300,6 +300,22 @@ internal static class JsonExtensions
         return value.TryConvertString();
     }
 
+    /// <summary>
+    /// Attempts to read a date from a JSON string.
+    /// <para>A date ending in <c>Z</c> is read as UTC.</para>
+    /// </summary>
+    /// <param name="value">The node to read.</param>
+    /// <returns>The date, or <c>null</c> if the node is not a string that holds one.</returns>
+    internal static DateTime? TryConvertDate(this JsonNode? value)
+    {
+        if (DateTime.TryParse(value.TryConvertString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var date))
+        {
+            return date;
+        }
+
+        return null;
+    }
+
     // -------------------------------------------------------------------------
     // Options
     // -------------------------------------------------------------------------

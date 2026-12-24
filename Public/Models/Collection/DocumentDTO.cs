@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
 
@@ -37,14 +36,14 @@ public sealed class DocumentDTO
             dto.Id = idValue;
         }
 
-        if (json.ContainsKey("createdAt") && json["createdAt"].TryConvertString() is string createdAtString && createdAtString != "" && DateTime.TryParse(createdAtString, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime createdAtDate))
+        if (json.ContainsKey("createdAt"))
         {
-            dto.CreatedAt = createdAtDate;
+            dto.CreatedAt = json["createdAt"].TryConvertDate();
         }
 
-        if (json.ContainsKey("updatedAt") && json["updatedAt"].TryConvertString() is string updatedAtString && updatedAtString != "" && DateTime.TryParse(updatedAtString, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime updatedAtDate))
+        if (json.ContainsKey("updatedAt"))
         {
-            dto.UpdatedAt = updatedAtDate;
+            dto.UpdatedAt = json["updatedAt"].TryConvertDate();
         }
 
         return dto;
