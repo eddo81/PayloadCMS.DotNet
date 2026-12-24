@@ -1436,8 +1436,6 @@ var query = new QueryBuilder()
 // Serializes to: ?where%5Bviews%5D%5Bgreater_than%5D=100&where%5Bviews%5D%5Bless_than%5D=500
 ```
 
-**Known limitation**: with the MongoDB adapter, `Exists()` on the `id` field of a collection always returns zero results, regardless of `true` or `false`.
-
 #### And
 
 Adds a group of conditions that must all match. Each call adds one group, and groups can contain
@@ -1556,7 +1554,7 @@ var query = new QueryBuilder()
 
 The included DTOs provide a common transport-level representation of Payload CMS REST API responses. They are not intended to be your final domain models. `DocumentDTO` captures the universal fields (`Id`, `CreatedAt`, `UpdatedAt`). Every DTO has a `Json` property, a `Dictionary<string, object?>` holding the whole JSON object it was read from, so a field the typed properties do not cover is still available.
 
-The DTOs can be mapped to richer, strongly typed models in your own application. A convenient way to do this is with a `DocumentDTO` extension method using `System.Text.Json`. Property names are matched case-insensitively by default, while `[JsonPropertyName]` can be used when explicit mappings are needed:
+The DTOs can be mapped to richer, strongly typed models in your own application. A convenient way to do this is with a `DocumentDTO` extension method using `System.Text.Json`:
 
 ```csharp
 using System.Text.Json;
@@ -1574,7 +1572,7 @@ public static class DocumentDTOExtensions
 }
 ```
 
-Define your domain model — no attributes needed for fields whose names match the CMS field names (case-insensitively), and use `[JsonPropertyName]` only where an explicit mapping is required:
+Then define your model. Properties are matched to the CMS field names regardless of case, so `[JsonPropertyName]` is only needed where the names differ:
 
 ```csharp
 using System.Text.Json.Serialization;
@@ -1586,11 +1584,11 @@ public class BlogPost
     public string? Content { get; set; }
     public DateTime? CreatedAt { get; set; }
     [JsonPropertyName("publishedAt")]
-    public DateTime? PublishedAt { get; set; }
+    public DateTime? PublicationDate { get; set; }
 }
 ```
 
-Then map from the DTO in a single call:
+Mapping a DTO is then a single call:
 
 ```csharp
 using PayloadCMS.DotNet.Public.Models.Collection;
