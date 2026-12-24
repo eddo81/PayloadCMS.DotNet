@@ -1495,6 +1495,7 @@ public class PayloadSDKTests
     [InlineData(" ", "%20")]
     [InlineData("...", "...")]
     [InlineData("../users", "..%2Fusers")]
+    [InlineData("!'()*", "%21%27%28%29%2A")]
     public async Task ValidPathSegment_IsEscaped(string id, string expected)
     {
         var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using PayloadCMS.DotNet.Internal.Extensions;
 
 namespace PayloadCMS.DotNet.Internal.Http;
 /// <summary>
@@ -71,7 +72,7 @@ internal class QueryStringEncoder
     /// <returns>The encoded string.</returns>
     private string SafeEncode(string value)
     {
-        var encoded = Uri.EscapeDataString(value);
+        var encoded = value.PercentEncode();
 
         if (_strictEncoding)
         {

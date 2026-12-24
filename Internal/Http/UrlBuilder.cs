@@ -1,3 +1,4 @@
+using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Public.Query;
 
 namespace PayloadCMS.DotNet.Internal.Http;
@@ -96,7 +97,7 @@ internal class UrlBuilder
                 throw new ArgumentException($"'{value}' is not a valid slug, id or token.");
             }
 
-            _url += $"/{Uri.EscapeDataString(value)}";
+            _url += $"/{value.PercentEncode()}";
 
             return this;
         }

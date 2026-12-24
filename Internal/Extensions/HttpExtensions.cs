@@ -3,9 +3,10 @@ using System.Net.Http.Headers;
 namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
-/// Puts headers, a file and its data into a request.
-/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/> and
-/// <see cref="PayloadCMS.DotNet.Internal.Upload.FormDataBuilder"/>.</para>
+/// Puts headers, a file and its data into a request, and encodes text for its URL.
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>,
+/// <see cref="PayloadCMS.DotNet.Internal.Upload.FormDataBuilder"/>, <see cref="PayloadCMS.DotNet.Internal.Http.UrlBuilder"/> and
+/// <see cref="PayloadCMS.DotNet.Internal.Http.QueryStringEncoder"/>.</para>
 /// </summary>
 internal static class HttpExtensions
 {
@@ -60,5 +61,16 @@ internal static class HttpExtensions
     internal static void AddDocumentContent(this MultipartFormDataContent formData, string json)
     {
         formData.Add(name: "_payload", content: new StringContent(json));
+    }
+
+    /// <summary>
+    /// Percent-encodes text for use in a URL.
+    /// <para>Everything is encoded except letters, digits, <c>-</c>, <c>.</c>, <c>_</c> and <c>~</c>.</para>
+    /// </summary>
+    /// <param name="value">The text to encode.</param>
+    /// <returns>The encoded text.</returns>
+    internal static string PercentEncode(this string value)
+    {
+        return Uri.EscapeDataString(value);
     }
 }
