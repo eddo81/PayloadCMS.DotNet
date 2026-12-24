@@ -10,11 +10,11 @@ namespace PayloadCMS.DotNet.Public.Upload;
 public sealed record FileUpload(byte[] Content, string FileName, string? MimeType = null) : IFileUpload
 {
     private const string DefaultMimeType = "application/octet-stream";
-    private readonly string _mimeType = MimeType ?? DefaultMimeType;
+    private readonly string _mimeType = string.IsNullOrEmpty(MimeType) ? DefaultMimeType : MimeType;
 
     /// <summary>
     /// The MIME type sent with the file part.
-    /// <para>When not supplied, <c>application/octet-stream</c> is used — a multipart part with
+    /// <para>When not supplied, or empty, <c>application/octet-stream</c> is used — a multipart part with
     /// no declared type is read as <c>text/plain</c> by the server.</para>
     /// </summary>
     public string MimeType
@@ -25,7 +25,7 @@ public sealed record FileUpload(byte[] Content, string FileName, string? MimeTyp
         }
         init
         {
-            _mimeType = value ?? DefaultMimeType;
+            _mimeType = string.IsNullOrEmpty(value) ? DefaultMimeType : value;
         }
     }
 }

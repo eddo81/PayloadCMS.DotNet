@@ -97,10 +97,7 @@ public class PayloadSDK
         var headers = _requestHeaders.Merge(new RequestHeaders(config.Headers));
         var data = config.Body ?? new Dictionary<string, object?>();
 
-        foreach (var kvp in headers)
-        {
-            request.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
-        }
+        request.AddHeaders(headers);
 
         if (config.Body != null || config.File != null)
         {
@@ -144,10 +141,7 @@ public class PayloadSDK
 
         resolvedHeaders.TryAdd("Accept", "application/json");
 
-        foreach (var kvp in resolvedHeaders)
-        {
-            request.Headers.TryAddWithoutValidation(kvp.Key, kvp.Value);
-        }
+        request.AddHeaders(resolvedHeaders);
 
         request.Content = body;
 

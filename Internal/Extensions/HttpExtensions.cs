@@ -1,0 +1,64 @@
+using System.Net.Http.Headers;
+
+namespace PayloadCMS.DotNet.Internal.Extensions;
+
+/// <summary>
+/// Puts headers, a file and its data into a request.
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/> and
+/// <see cref="PayloadCMS.DotNet.Internal.Upload.FormDataBuilder"/>.</para>
+/// </summary>
+internal static class HttpExtensions
+{
+    /// <summary>
+    /// Adds the headers to the request.
+    /// <para>Spaces, tabs and line breaks at either end of a value are removed.</para>
+    /// </summary>
+    /// <param name="request">The request to add the headers to.</param>
+    /// <param name="headers">The headers to add.</param>
+    internal static void AddHeaders(this HttpRequestMessage request, Dictionary<string, string> headers)
+    {
+        foreach (var kvp in headers)
+        {
+            var value = kvp.Value.Trim(' ', '\t', '\r', '\n');
+
+            request.Headers.TryAddWithoutValidation(kvp.Key, value);
+        }
+    }
+
+    /// <summary>
+    /// Adds a file part to the form.
+    /// <para>A MIME type that cannot be read is left off the part. In the file name, a quote becomes <c>%22</c>, a carriage return
+    /// <c>%0D</c> and a line feed <c>%0A</c>. Everything else is unchanged.</para>
+    /// </summary>
+    /// <param name="formData">The form to add the part to.</param>
+    /// <param name="content">The file's bytes.</param>
+    /// <param name="fileName">The file name as the caller gave it.</param>
+    /// <param name="mimeType">The file's MIME type.</param>
+    internal static void AddFileContent(this MultipartFormDataContent formData, byte[] content, string fileName, string mimeType)
+    {
+        var fileContent = new ByteArrayContent(content);
+
+        if (MediaTypeHeaderValue.TryParse(mimeType, out var mediaType))
+        {
+            fileContent.Headers.ContentType = mediaType;
+        }
+
+        var escaped = fileName
+            .Replace("\"", "%22")
+            .Replace("\r", "%0D")
+            .Replace("\n", "%0A");
+
+        formData.Add(name: "file", content: fileContent, fileName: escaped);
+    }
+
+    /// <summary>
+    /// Adds the document's data to the form, as the part named <c>_payload</c>.
+    /// <para>The part is sent as plain text, not marked as JSON.</para>
+    /// </summary>
+    /// <param name="formData">The form to add the part to.</param>
+    /// <param name="json">The document's data, as JSON text.</param>
+    internal static void AddDocumentContent(this MultipartFormDataContent formData, string json)
+    {
+        formData.Add(name: "_payload", content: new StringContent(json));
+    }
+}

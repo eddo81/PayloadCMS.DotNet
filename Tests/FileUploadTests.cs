@@ -13,6 +13,24 @@ public class FileUploadTests
     }
 
     [Fact]
+    public void FileUploadShouldDefaultTheMimeTypeWhenEmptyIsSupplied()
+    {
+        var file = new FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "");
+
+        Assert.Equal("application/octet-stream", file.MimeType);
+    }
+
+    [Fact]
+    public void FileUploadShouldDefaultTheMimeTypeWhenEmptiedByCopy()
+    {
+        var file = new FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "image/png");
+
+        var emptied = file with { MimeType = "" };
+
+        Assert.Equal("application/octet-stream", emptied.MimeType);
+    }
+
+    [Fact]
     public void FileUploadShouldKeepTheSuppliedMimeType()
     {
         var file = new FileUpload(new byte[] { 1, 2, 3 }, "photo.png", "image/png");

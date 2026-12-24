@@ -357,6 +357,107 @@ public class PayloadSDKTests
         Assert.Equal("application/octet-stream", filePart.Headers.ContentType!.MediaType);
     }
 
+    [Theory]
+    [InlineData("text/plain; charset=utf-8", "text/plain; charset=utf-8")]
+    [InlineData("image/png; foo=bar", "image/png; foo=bar")]
+    [InlineData(" image/png ", "image/png")]
+    public async Task Create_WithFile_SendsTheMimeTypeWithItsParameters(string mimeType, string expected)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.Created, """{ "doc": { "id": "new1" } }""");
+        var file = new PayloadCMS.DotNet.Public.Upload.FileUpload(new byte[] { 1, 2, 3 }, "a.txt", mimeType);
+
+        await sdk.Create("media", new Dictionary<string, object?>(), file: file);
+
+        var multipart = Assert.IsType<MultipartFormDataContent>(handler.LastRequest!.Content);
+        var filePart = multipart.Single(part => part.Headers.ContentDisposition!.Name!.Trim('"') == "file");
+
+        Assert.Equal(expected, filePart.Headers.ContentType!.ToString());
+    }
+
+    [Theory]
+    [InlineData("png")]
+    [InlineData("image/\u00e5")]
+    [InlineData("image/png\r\nX-Evil: 1")]
+    public async Task Create_WithAMimeTypeThatCannotBeRead_SendsTheFilePartWithoutOne(string mimeType)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.Created, """{ "doc": { "id": "new1" } }""");
+        var file = new PayloadCMS.DotNet.Public.Upload.FileUpload(new byte[] { 1, 2, 3 }, "a.png", mimeType);
+
+        await sdk.Create("media", new Dictionary<string, object?>(), file: file);
+
+        var multipart = Assert.IsType<MultipartFormDataContent>(handler.LastRequest!.Content);
+        var filePart = multipart.Single(part => part.Headers.ContentDisposition!.Name!.Trim('"') == "file");
+
+        Assert.Null(filePart.Headers.ContentType);
+        Assert.False(filePart.Headers.Contains("X-Evil"));
+    }
+
+    [Theory]
+    [InlineData("a\"b.png", "a%22b.png")]
+    [InlineData("\"a\"", "%22a%22")]
+    [InlineData("a\rb.png", "a%0Db.png")]
+    [InlineData("a\nb.png", "a%0Ab.png")]
+    [InlineData("a%22b.png", "a%22b.png")]
+    public async Task Create_WithFile_EscapesQuotesAndLineBreaksInTheFileName(string fileName, string expected)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.Created, """{ "doc": { "id": "new1" } }""");
+        var file = new PayloadCMS.DotNet.Public.Upload.FileUpload(new byte[] { 1, 2, 3 }, fileName);
+
+        await sdk.Create("media", new Dictionary<string, object?>(), file: file);
+
+        var multipart = Assert.IsType<MultipartFormDataContent>(handler.LastRequest!.Content);
+        var filePart = multipart.Single(part => part.Headers.ContentDisposition!.Name!.Trim('"') == "file");
+
+        Assert.Equal(expected, filePart.Headers.ContentDisposition!.FileName!.Trim('"'));
+    }
+
+    [Fact]
+    public async Task Create_WithData1000LevelsDeep_SendsIt()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.Created, """{ "doc": { "id": "new1" } }""");
+        object deep = new List<object?>();
+
+        for (var level = 2; level < 1000; level++)
+        {
+            deep = new List<object?> { deep };
+        }
+
+        await sdk.Create("posts", new Dictionary<string, object?> { ["x"] = deep });
+
+        var body = await handler.LastRequest!.Content!.ReadAsStringAsync();
+
+        Assert.Contains(new string('[', 999), body);
+    }
+
+    [Theory]
+    [InlineData(1000, true)]
+    [InlineData(1001, false)]
+    public async Task FindById_WithAResponseNestedDeep_ReadsItUpTo1000Levels(int levels, bool reads)
+    {
+        var json = "{ \"id\": \"abc123\", \"x\": " + new string('[', levels - 1) + new string(']', levels - 1) + " }";
+        var (sdk, _) = SdkFactory.Create(HttpStatusCode.OK, json);
+
+        var exception = await Record.ExceptionAsync(() => sdk.FindById("posts", "abc123"));
+
+        Assert.Equal(reads ? null : typeof(JsonException), exception?.GetType());
+    }
+
+    [Fact]
+    public async Task Find_WithAWhereValue1000LevelsDeep_SendsIt()
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, OnePageOfPosts);
+        object deep = new List<object?>();
+
+        for (var level = 2; level < 1000; level++)
+        {
+            deep = new List<object?> { deep };
+        }
+
+        await sdk.Find("posts", new QueryBuilder().Where(where => where.Field("x").IsEqualTo(deep)));
+
+        Assert.NotNull(handler.LastRequest);
+    }
+
     // ── UpdateById ──────────────────────────────────────────────
 
     [Fact]
@@ -1168,6 +1269,21 @@ public class PayloadSDKTests
         return value;
     }
 
+    [Theory]
+    [InlineData("abc\n")]
+    [InlineData("abc\r\n")]
+    [InlineData("  abc\t")]
+    public async Task HeaderValue_WithSpacesOrLineBreaksAtTheEnds_IsTrimmed(string value)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, AnonymousMe);
+
+        sdk.SetJwtAuth(new JwtAuth(value));
+        await sdk.Me("users", headers: new() { ["X-Tenant"] = value });
+
+        Assert.Equal("Bearer abc", HeaderValue(handler.LastRequest!, "Authorization"));
+        Assert.Equal("abc", HeaderValue(handler.LastRequest!, "X-Tenant"));
+    }
+
     [Fact]
     public async Task SetHeaders_SentWithEveryRequest()
     {
@@ -1402,6 +1518,12 @@ public class PayloadSDKTests
     }
 
     // ── Redirects ───────────────────────────────────────────────
+
+    [Fact]
+    public void DefaultClient_HasNoTimeLimit()
+    {
+        Assert.Equal(Timeout.InfiniteTimeSpan, DefaultHttpClient.Get().Timeout);
+    }
 
     [Fact]
     public async Task DefaultClient_KeepsTheCredentialOnASameOriginRedirect()

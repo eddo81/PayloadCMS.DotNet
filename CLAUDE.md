@@ -8,13 +8,14 @@ C#, then Dart, then TS, and the old TS port's shape never decides a design quest
 
 | Document | For |
 |---|---|
-| `PROJECT_GUIDELINES.md` | Design philosophy: principles, parity tiers, the builder-guard rule, doc-comment rules |
-| `PORTING_GUIDE.md` | The spec every port is built from: structure, conventions, wire contract, component invariants, Payload behaviour, footguns |
+| `porting_docs/` | **The single specification, shared by all ports**: design philosophy (`PROJECT_GUIDELINES.md`), structure and conventions, the wire contract, Payload behaviour, and for each class what every port must do, what was decided, each platform issue with its measured results, and the unit tests, harness cases and probes that check it. Look here before measuring or proposing anything. Its `README.md` has the format |
 | `WORKLOG.md` | Roadmap, open items and every closed record with its measurements. Check it before proposing a change: decisions marked "do not re-propose" are recorded there |
 | `README.md` | Consumer documentation |
 | `.editorconfig` | C# formatting and naming, enforced by the build |
 
-All but `README.md` and this file are git-ignored.
+All but `README.md`, `.editorconfig` and this file are internal and git-ignored. A new
+test, harness case or finding goes into its class's document in the same change; `node check-porting-docs.mjs`
+in the harness folder checks that every test and case is listed.
 
 ## TypeScript Source Location
 Local: `C:\Users\Eduardo\Desktop\payload-cms-http-client`
@@ -36,14 +37,14 @@ since 2026-12-13 (`WORKLOG.md` items 37 and 58).
   `_camelCase`, any other member, type or constant not in PascalCase, and a namespace that does not
   match its folder (`Public/Query/` is `PayloadCMS.DotNet.Public.Query`; 2026-12-11); formatting is a warning.
   Switch expressions, ternaries and `or` patterns are only kept out of editor suggestions; the
-  rules in `PORTING_GUIDE.md` §2 rely on review. Files are UTF-8 without a BOM (`.sln` keeps one)
+  rules in `porting_docs/CONVENTIONS.md` rely on review. Files are UTF-8 without a BOM (`.sln` keeps one)
   and LF in git
 
 ## Workflow
 
 - **Staleness check after every completed item** (added 2026-11-08). When an item is done (code,
   docs or harness), check every doc for content it made stale before calling it finished:
-  `CLAUDE.md`, `WORKLOG.md`, `PROJECT_GUIDELINES.md`, `PORTING_GUIDE.md` and `README.md`. Grep for each fact the item changed (method names and signatures, return types,
+  `CLAUDE.md`, `WORKLOG.md`, `porting_docs/` and `README.md`. Grep for each fact the item changed (method names and signatures, return types,
   defaults, behaviour, test and harness counts, status lines, roadmap entries) and verify every hit
   against the code or a measurement, not memory. Fix what is wrong; dated records of past work
   (e.g. "181 tests pass" inside an older item) are history and stay as written. Report what was

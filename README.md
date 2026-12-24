@@ -57,7 +57,7 @@ new PayloadSDK(
 |-----------|------|-------------|
 | `baseUrl` | `string` | Payload CMS instance URL. Trailing slashes are stripped automatically. |
 | `config` | `PayloadSDKConfig?` | Optional settings that apply to every request an SDK instance makes, omit it to use the defaults. |
-| `httpClient` | `HttpClient?` | Optional HTTP client to send requests through. Caller owns the lifetime. Omit it to use a shared client that reuses connections and stores no cookies. |
+| `httpClient` | `HttpClient?` | Optional HTTP client to send requests through. Caller owns the lifetime. Omit it to use a shared client that reuses connections, stores no cookies and has no time limit. |
 
 > **Note:** If you pass your own `HttpClient`, turn cookies off (`UseCookies = false`), otherwise Payload's login cookie authenticates later requests on that client, even after `ClearAuth()`. Create it once and reuse it; a new `HttpClient` per request can exhaust the available sockets.
 
@@ -182,7 +182,7 @@ DocumentDTO document = await sdk.Create("posts", data);
 
 Represents a file being uploaded to an upload-enabled collection. It is accepted by `Create()`, `UpdateById()`, and the bulk `Update()` through their `file` parameter, and by `Request()` through `RequestConfig.File`.
 
-Supplying a file changes how the request is sent: instead of a JSON body, the SDK sends multipart form data, with the file bytes in a `file` part and the document data in a `_payload` part. Setting `MimeType` applies that content type to the file part. If omitted, `application/octet-stream` is sent — the file part always declares a type.
+Supplying a file changes how the request is sent: instead of a JSON body, the SDK sends multipart form data, with the file bytes in a `file` part and the document data in a `_payload` part. Setting `MimeType` applies that content type to the file part. If omitted, `application/octet-stream` is sent. A `MimeType` that is not a valid type, such as `png`, is left off the file part, and Payload works out the type itself.
 
 ```csharp
 new FileUpload(byte[] Content, string FileName, string? MimeType = null)
@@ -579,7 +579,7 @@ void SetHeaders(Dictionary<string, string> headers)
 |-----------|------|-------------|
 | `headers` | `Dictionary<string, string>` | Headers to include with every subsequent request. |
 
-An `Authorization` header set here is overridden while a credential is set with `SetJwtAuth()` or `SetApiKeyAuth()`. Header names are matched case-insensitively.
+An `Authorization` header set here is overridden while a credential is set with `SetJwtAuth()` or `SetApiKeyAuth()`. Header names are matched case-insensitively. Spaces, tabs and line breaks at either end of a value are removed.
 
 ### Per-request headers
 

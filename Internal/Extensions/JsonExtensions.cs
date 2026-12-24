@@ -75,7 +75,7 @@ internal static class JsonExtensions
     /// <exception cref="JsonException">If the JSON is malformed.</exception>
     internal static JsonObject? ParseJson(this string text)
     {
-        var element = JsonSerializer.Deserialize<JsonElement>(text);
+        var element = JsonSerializer.Deserialize<JsonElement>(text, Options);
 
         return FromElement(element) as JsonObject;
     }
@@ -293,7 +293,7 @@ internal static class JsonExtensions
 
     private static JsonSerializerOptions CreateOptions()
     {
-        var options = new JsonSerializerOptions();
+        var options = new JsonSerializerOptions { MaxDepth = 1000 };
 
         options.Converters.Add(new DateTimeJsonConverter());
         options.Converters.Add(new DateTimeOffsetJsonConverter());

@@ -5,7 +5,8 @@ namespace PayloadCMS.DotNet.Internal.Http;
 /// <summary>
 /// The transport <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/> sends requests through when no <c>HttpClient</c> is passed.
 /// <para>Shared by every <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/> instance in the process: connections are reused, each one is
-/// replaced after two minutes so DNS changes are picked up, and no cookies are stored.</para>
+/// replaced after two minutes so DNS changes are picked up, and no cookies are stored. There is no time limit: a request runs until it
+/// completes, fails or is cancelled.</para>
 /// </summary>
 internal static class DefaultHttpClient
 {
@@ -18,7 +19,10 @@ internal static class DefaultHttpClient
             AutomaticDecompression = DecompressionMethods.All,
             PooledConnectionLifetime = TimeSpan.FromMinutes(2),
         },
-    });
+    })
+    {
+        Timeout = Timeout.InfiniteTimeSpan,
+    };
 
     /// <summary>
     /// Returns the shared client.

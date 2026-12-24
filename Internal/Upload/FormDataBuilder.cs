@@ -1,5 +1,4 @@
 using PayloadCMS.DotNet.Internal.Contracts;
-using System.Net.Http.Headers;
 using PayloadCMS.DotNet.Internal.Extensions;
 
 namespace PayloadCMS.DotNet.Internal.Upload;
@@ -16,15 +15,9 @@ internal static class FormDataBuilder
     {
         var formData = new MultipartFormDataContent();
 
-        var fileContent = new ByteArrayContent(content: file.Content);
+        formData.AddFileContent(content: file.Content, fileName: file.FileName, mimeType: file.MimeType);
 
-        fileContent.Headers.ContentType = new MediaTypeHeaderValue(file.MimeType);
-
-        formData.Add(name: "file", content: fileContent, fileName: file.FileName);
-
-        // Plain string part, not JsonContent — JsonContent stamps Content-Type: application/json,
-        // which some multipart parsers treat as a file rather than a string field.
-        formData.Add(name: "_payload", content: new StringContent(data.ToJsonString()));
+        formData.AddDocumentContent(json: data.ToJsonString());
 
         return formData;
     }
