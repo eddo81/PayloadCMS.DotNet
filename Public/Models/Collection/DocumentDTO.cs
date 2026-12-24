@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using PayloadCMS.DotNet.Internal.Extensions;
 
@@ -33,15 +32,9 @@ public sealed class DocumentDTO
 
         dto.Json = json.ToDictionary();
 
-        if (json.ContainsKey("id") && json["id"].TryConvertString() is string idValue)
+        if (json.ContainsKey("id") && json["id"].TryConvertId() is string idValue)
         {
             dto.Id = idValue;
-        }
-
-        if (json.ContainsKey("id") && json["id"]?.GetValueKind() == JsonValueKind.Number)
-        {
-            // Postgres/SQLite adapters return numeric ids — normalize to string.
-            dto.Id = Convert.ToString(json["id"].ToPlainValue(), CultureInfo.InvariantCulture)!;
         }
 
         if (json.ContainsKey("createdAt") && json["createdAt"].TryConvertString() is string createdAtString && createdAtString != "" && DateTime.TryParse(createdAtString, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime createdAtDate))

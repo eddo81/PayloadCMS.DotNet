@@ -285,6 +285,21 @@ internal static class JsonExtensions
         return flag.GetValue<bool>();
     }
 
+    /// <summary>
+    /// Attempts to read a document's id, which is a JSON string or number.
+    /// </summary>
+    /// <param name="value">The node to read.</param>
+    /// <returns>The id as text, or <c>null</c> if the node is neither a string nor a number.</returns>
+    internal static string? TryConvertId(this JsonNode? value)
+    {
+        if (value?.GetValueKind() == JsonValueKind.Number)
+        {
+            return Convert.ToString(value.ToPlainValue(), CultureInfo.InvariantCulture);
+        }
+
+        return value.TryConvertString();
+    }
+
     // -------------------------------------------------------------------------
     // Options
     // -------------------------------------------------------------------------
