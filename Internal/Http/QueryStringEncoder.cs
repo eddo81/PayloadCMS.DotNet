@@ -26,7 +26,7 @@ internal class QueryStringEncoder
     /// Creates a new <see cref="QueryStringEncoder"/>.
     /// </summary>
     /// <param name="addQueryPrefix">Prefix output with <c>?</c>. Defaults to <c>true</c>.</param>
-    /// <param name="strictEncoding">Percent-encode brackets and commas. Defaults to <c>true</c>; <c>false</c> leaves [, ] and , literal.</param>
+    /// <param name="strictEncoding">Percent-encode brackets and commas. Defaults to <c>true</c>; <c>false</c> leaves <c>[</c>, <c>]</c> and <c>,</c> literal.</param>
     public QueryStringEncoder(bool? addQueryPrefix = null, bool? strictEncoding = null)
     {
         _addQueryPrefix = addQueryPrefix ?? true;

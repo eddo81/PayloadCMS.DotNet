@@ -1695,7 +1695,7 @@ public class PayloadSDKError : Exception
 | `ServerStack` | `string?` | Server-side stack trace. Payload CMS includes this only when its `debug` config option is on. |
 | `Result` | `IReadOnlyList<RequestErrorDTO>` | Parsed entries from `errors[]` in the response body. When the body has no `errors` array but a top-level `message` (for example an unknown collection or route), one entry holding that message. Empty when the body has neither, such as a non-JSON body. |
 
-Each entry in `Result` is an [`RequestErrorDTO`](#requesterrordto).
+Each entry in `Result` is a [`RequestErrorDTO`](#requesterrordto).
 
 ### Basic usage
 

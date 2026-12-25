@@ -20,6 +20,6 @@ public class JwtAuth : IAuthCredential
     /// <inheritdoc/>
     public void Apply(Dictionary<string, string> headers)
     {
-        headers["Authorization"] = $"Bearer {this._token}";
+        headers["Authorization"] = $"Bearer {_token}";
     }
 }

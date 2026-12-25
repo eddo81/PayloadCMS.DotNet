@@ -24,6 +24,6 @@ public class ApiKeyAuth : IAuthCredential
     /// <inheritdoc/>
     public void Apply(Dictionary<string, string> headers)
     {
-        headers["Authorization"] = $"{this._collectionSlug} API-Key {this._apiKey}";
+        headers["Authorization"] = $"{_collectionSlug} API-Key {_apiKey}";
     }
 }

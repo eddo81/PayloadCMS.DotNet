@@ -1038,6 +1038,118 @@ public class PayloadSDKTests
         Assert.Contains("/api/users/unlock", handler.LastRequest!.RequestUri!.ToString());
     }
 
+    // ── Every method ────────────────────────────────────────────
+
+    private static readonly QueryBuilder _query = new QueryBuilder().Depth(1);
+    private static readonly Dictionary<string, object?> _data = new() { ["title"] = "T" };
+    private static readonly Dictionary<string, string> _headers = new() { ["X-Tenant"] = "acme" };
+    private static readonly FileUpload _photo = new(new byte[] { 1, 2, 3 }, "photo.png", "image/png");
+
+    private static readonly Dictionary<string, Func<PayloadSDK, CancellationToken, Task>> _calls = new()
+    {
+        ["Find"] = (sdk, token) => sdk.Find("posts", _query, headers: _headers, cancellationToken: token),
+        ["FindById"] = (sdk, token) => sdk.FindById("posts", "1", _query, headers: _headers, cancellationToken: token),
+        ["Create"] = (sdk, token) => sdk.Create("posts", _data, _query, headers: _headers, cancellationToken: token),
+        ["Delete"] = (sdk, token) => sdk.Delete("posts", _query, headers: _headers, cancellationToken: token),
+        ["DeleteById"] = (sdk, token) => sdk.DeleteById("posts", "1", _query, headers: _headers, cancellationToken: token),
+        ["Update"] = (sdk, token) => sdk.Update("posts", _data, _query, headers: _headers, cancellationToken: token),
+        ["UpdateById"] = (sdk, token) => sdk.UpdateById("posts", "1", _data, _query, headers: _headers, cancellationToken: token),
+        ["Count"] = (sdk, token) => sdk.Count("posts", _query, headers: _headers, cancellationToken: token),
+        ["FindGlobal"] = (sdk, token) => sdk.FindGlobal("header", _query, headers: _headers, cancellationToken: token),
+        ["UpdateGlobal"] = (sdk, token) => sdk.UpdateGlobal("header", _data, _query, headers: _headers, cancellationToken: token),
+        ["FindVersions"] = (sdk, token) => sdk.FindVersions("posts", _query, headers: _headers, cancellationToken: token),
+        ["FindVersionById"] = (sdk, token) => sdk.FindVersionById("posts", "1", _query, headers: _headers, cancellationToken: token),
+        ["RestoreVersion"] = (sdk, token) => sdk.RestoreVersion("posts", "1", _query, headers: _headers, cancellationToken: token),
+        ["FindGlobalVersions"] = (sdk, token) => sdk.FindGlobalVersions("header", _query, headers: _headers, cancellationToken: token),
+        ["FindGlobalVersionById"] = (sdk, token) => sdk.FindGlobalVersionById("header", "1", _query, headers: _headers, cancellationToken: token),
+        ["RestoreGlobalVersion"] = (sdk, token) => sdk.RestoreGlobalVersion("header", "1", _query, headers: _headers, cancellationToken: token),
+        ["Login"] = (sdk, token) => sdk.Login("users", _data, headers: _headers, cancellationToken: token),
+        ["Me"] = (sdk, token) => sdk.Me("users", headers: _headers, cancellationToken: token),
+        ["RefreshToken"] = (sdk, token) => sdk.RefreshToken("users", headers: _headers, cancellationToken: token),
+        ["ForgotPassword"] = (sdk, token) => sdk.ForgotPassword("users", _data, headers: _headers, cancellationToken: token),
+        ["ResetPassword"] = (sdk, token) => sdk.ResetPassword("users", _data, headers: _headers, cancellationToken: token),
+        ["VerifyEmail"] = (sdk, token) => sdk.VerifyEmail("users", "abc", headers: _headers, cancellationToken: token),
+        ["Logout"] = (sdk, token) => sdk.Logout("users", headers: _headers, cancellationToken: token),
+        ["Unlock"] = (sdk, token) => sdk.Unlock("users", _data, headers: _headers, cancellationToken: token),
+        ["Request"] = (sdk, token) => sdk.Request(new RequestConfig(HttpMethod.Put, "/api/custom", _data, _query, Headers: _headers), token),
+    };
+
+    [Theory]
+    [InlineData("Find", "GET", "/api/posts?depth=1", false)]
+    [InlineData("FindById", "GET", "/api/posts/1?depth=1", false)]
+    [InlineData("Create", "POST", "/api/posts?depth=1", true)]
+    [InlineData("Delete", "DELETE", "/api/posts?depth=1", false)]
+    [InlineData("DeleteById", "DELETE", "/api/posts/1?depth=1", false)]
+    [InlineData("Update", "PATCH", "/api/posts?depth=1", true)]
+    [InlineData("UpdateById", "PATCH", "/api/posts/1?depth=1", true)]
+    [InlineData("Count", "GET", "/api/posts/count?depth=1", false)]
+    [InlineData("FindGlobal", "GET", "/api/globals/header?depth=1", false)]
+    [InlineData("UpdateGlobal", "POST", "/api/globals/header?depth=1", true)]
+    [InlineData("FindVersions", "GET", "/api/posts/versions?depth=1", false)]
+    [InlineData("FindVersionById", "GET", "/api/posts/versions/1?depth=1", false)]
+    [InlineData("RestoreVersion", "POST", "/api/posts/versions/1?depth=1", false)]
+    [InlineData("FindGlobalVersions", "GET", "/api/globals/header/versions?depth=1", false)]
+    [InlineData("FindGlobalVersionById", "GET", "/api/globals/header/versions/1?depth=1", false)]
+    [InlineData("RestoreGlobalVersion", "POST", "/api/globals/header/versions/1?depth=1", false)]
+    [InlineData("Login", "POST", "/api/users/login", true)]
+    [InlineData("Me", "GET", "/api/users/me", false)]
+    [InlineData("RefreshToken", "POST", "/api/users/refresh-token", false)]
+    [InlineData("ForgotPassword", "POST", "/api/users/forgot-password", true)]
+    [InlineData("ResetPassword", "POST", "/api/users/reset-password", true)]
+    [InlineData("VerifyEmail", "POST", "/api/users/verify/abc", false)]
+    [InlineData("Logout", "POST", "/api/users/logout", false)]
+    [InlineData("Unlock", "POST", "/api/users/unlock", true)]
+    [InlineData("Request", "PUT", "/api/custom?depth=1", true)]
+    public async Task EveryMethod_SendsAllItsArguments(string name, string method, string path, bool sendsData)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await _calls[name](sdk, CancellationToken.None);
+
+        var request = handler.LastRequest!;
+        Assert.Equal(method, request.Method.Method);
+        Assert.Equal($"http://localhost:3000{path}", request.RequestUri!.AbsoluteUri);
+        Assert.Equal("acme", HeaderValue(request, "X-Tenant"));
+        Assert.Equal(sendsData, request.Content != null);
+
+        if (sendsData)
+        {
+            Assert.Equal("application/json", request.Content!.Headers.ContentType!.MediaType);
+            Assert.Equal("""{"title":"T"}""", await request.Content.ReadAsStringAsync());
+        }
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _calls[name](sdk, new CancellationToken(canceled: true)));
+    }
+
+    private static readonly Dictionary<string, Func<PayloadSDK, Task>> _uploads = new()
+    {
+        ["Create"] = sdk => sdk.Create("media", _data, file: _photo),
+        ["Update"] = sdk => sdk.Update("media", _data, _query, _photo),
+        ["UpdateById"] = sdk => sdk.UpdateById("media", "1", _data, file: _photo),
+        ["Request"] = sdk => sdk.Request(new RequestConfig(HttpMethod.Post, "/api/media", _data, File: _photo)),
+        ["Request without a body"] = sdk => sdk.Request(new RequestConfig(HttpMethod.Post, "/api/media", File: _photo)),
+    };
+
+    [Theory]
+    [InlineData("Create", """{"title":"T"}""")]
+    [InlineData("Update", """{"title":"T"}""")]
+    [InlineData("UpdateById", """{"title":"T"}""")]
+    [InlineData("Request", """{"title":"T"}""")]
+    [InlineData("Request without a body", "{}")]
+    public async Task EveryUpload_SendsItsDataAndFile(string name, string expectedData)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await _uploads[name](sdk);
+
+        var multipart = Assert.IsType<MultipartFormDataContent>(handler.LastRequest!.Content);
+        var parts = multipart.ToDictionary(part => part.Headers.ContentDisposition!.Name!.Trim('"'));
+
+        Assert.Equal(expectedData, await parts["_payload"].ReadAsStringAsync());
+        Assert.Equal("photo.png", parts["file"].Headers.ContentDisposition!.FileName!.Trim('"'));
+        Assert.Equal(new byte[] { 1, 2, 3 }, await parts["file"].ReadAsByteArrayAsync());
+    }
+
     // ── Request escape hatch ────────────────────────────────────
 
     [Fact]
@@ -1199,6 +1311,22 @@ public class PayloadSDKTests
         var exception = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Login("users", credentials));
 
         Assert.Equal(401, exception.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(500, "", null)]
+    [InlineData(304, "\u00e5", "\u00e5")]
+    public async Task ErrorBody_IsKept_AndAnEmptyOneIsNull(int status, string body, string? expected)
+    {
+        var (sdk, _) = SdkFactory.Create((HttpStatusCode)status, body);
+
+        var findError = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Find("posts"));
+        var requestError = await Assert.ThrowsAsync<PayloadSDKError>(() => sdk.Request(new RequestConfig(HttpMethod.Get, "/api/custom")));
+
+        Assert.Equal(status, findError.StatusCode);
+        Assert.Equal(expected, findError.Body);
+        Assert.Equal(status, requestError.StatusCode);
+        Assert.Equal(expected, requestError.Body);
     }
 
     // ── Auth credential lifecycle ───────────────────────────────

@@ -8,9 +8,8 @@ internal interface IAuthCredential
 {
     /// <summary>
     /// Applies authentication to the given headers object.
-    /// 
-    /// Implementations should add, update, or remove headers
-    /// as required by their authentication method.
+    /// <para>Implementations should add, update, or remove headers
+    /// as required by their authentication method.</para>
     /// </summary>
     /// <param name="headers">
     /// The mutable headers dictionary to modify.

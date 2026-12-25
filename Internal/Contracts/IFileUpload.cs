@@ -5,12 +5,12 @@ namespace PayloadCMS.DotNet.Internal.Contracts;
 /// </summary>
 internal interface IFileUpload
 {
-    /// <value>Property <c>Content</c> represents the binary content of the file.</value>
+    /// <summary>The binary content of the file.</summary>
     byte[] Content { get; }
 
-    /// <value>The filename to use for the upload (e.g., "photo.jpg").</value>
+    /// <summary>The filename to use for the upload (e.g., "photo.jpg").</summary>
     string FileName { get; }
 
-    /// <value>The MIME type (e.g., "image/jpeg"). Defaults to <c>application/octet-stream</c>.</value>
+    /// <summary>The MIME type (e.g., "image/jpeg"). Defaults to <c>application/octet-stream</c>.</summary>
     string MimeType { get; }
 }

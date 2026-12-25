@@ -18,8 +18,8 @@ internal class UrlBuilder
     /// Creates a new <see cref="UrlBuilder"/>.
     /// </summary>
     /// <param name="baseUrl">The base URL of the Payload CMS instance (e.g. <c>https://cms.example.com</c>).
-    /// Trailing slashes are removed; it is not otherwise parsed or validated, as in the official SDK.</param>
-    /// <param name="strictEncoding">Percent-encode brackets and commas in query strings; <c>false</c> leaves [, ] and , literal.</param>
+    /// Trailing slashes are removed; it is not otherwise parsed or validated.</param>
+    /// <param name="strictEncoding">Percent-encode brackets and commas in query strings; <c>false</c> leaves <c>[</c>, <c>]</c> and <c>,</c> literal.</param>
     public UrlBuilder(string baseUrl, bool strictEncoding)
     {
         _baseUrl = baseUrl.TrimEnd('/');
