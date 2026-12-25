@@ -8,8 +8,6 @@ namespace PayloadCMS.DotNet.Public.Models.Collection;
 /// </summary>
 public sealed class PaginatedDocsDTO
 {
-    /// <summary>The full raw JSON of the response.</summary>
-    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The documents in the current page.</summary>
     public List<DocumentDTO> Docs { get; set; } = new();
     /// <summary>Whether a next page exists.</summary>
@@ -39,8 +37,6 @@ public sealed class PaginatedDocsDTO
     internal static PaginatedDocsDTO FromJson(JsonObject json)
     {
         var dto = new PaginatedDocsDTO();
-
-        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("docs") && json["docs"] is JsonArray docList)
         {

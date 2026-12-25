@@ -1552,7 +1552,7 @@ var query = new QueryBuilder()
 
 ## DTOs
 
-The included DTOs provide a common transport-level representation of Payload CMS REST API responses. They are not intended to be your final domain models. `DocumentDTO` captures the universal fields (`Id`, `CreatedAt`, `UpdatedAt`). Every DTO has a `Json` property, a `Dictionary<string, object?>` holding the whole JSON object it was read from, so a field the typed properties do not cover is still available.
+The included DTOs provide a common transport-level representation of Payload CMS REST API responses. They are not intended to be your final domain models. `DocumentDTO` captures the universal fields (`Id`, `CreatedAt`, `UpdatedAt`). Its `Json` property, a `Dictionary<string, object?>`, holds the whole document, so the fields of your own collections are available there.
 
 The DTOs can be mapped to richer, strongly typed models in your own application. A convenient way to do this is with a `DocumentDTO` extension method using `System.Text.Json`:
 
@@ -1618,7 +1618,6 @@ Returned by paginated read operations (`Find()`, `FindVersions()`, `FindGlobalVe
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Json` | `Dictionary<string, object?>` | The full raw response. |
 | `Docs` | `List<DocumentDTO>` | List of documents. |
 | `TotalDocs` | `int` | Total matching documents. |
 | `TotalPages` | `int` | Total pages. |
@@ -1636,7 +1635,6 @@ Returned by `Count()`.
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Json` | `Dictionary<string, object?>` | The full raw response. |
 | `TotalDocs` | `int` | Total matching documents. |
 
 ### BulkOperationDTO
@@ -1645,13 +1643,10 @@ Returned by bulk write operations (`Update()`, `Delete()`). Maps to Payload's `B
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `Json` | `Dictionary<string, object?>` | The full raw response. |
 | `Docs` | `List<DocumentDTO>` | Documents successfully affected by the operation. |
-| `Errors` | `List<BulkOperationErrorDTO>` | Per-document errors, if any. Each has `Json` (the raw entry), `Id` and `Message`. |
+| `Errors` | `List<BulkOperationErrorDTO>` | Per-document errors, if any. Each has `Id` and `Message`. |
 
 ### Auth DTOs
-
-Each also has `Json`, the full raw response.
 
 | DTO | Returned by | Properties |
 |-----|-------------|------------|

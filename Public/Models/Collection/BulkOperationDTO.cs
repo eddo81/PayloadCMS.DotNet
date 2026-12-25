@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using PayloadCMS.DotNet.Internal.Extensions;
 using PayloadCMS.DotNet.Public.Models.Errors;
 
 namespace PayloadCMS.DotNet.Public.Models.Collection;
@@ -10,8 +9,6 @@ namespace PayloadCMS.DotNet.Public.Models.Collection;
 /// </summary>
 public sealed class BulkOperationDTO
 {
-    /// <summary>The full raw JSON of the response.</summary>
-    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The documents that were successfully affected.</summary>
     public List<DocumentDTO> Docs { get; set; } = new();
     /// <summary>Any per-document errors that occurred during the operation.</summary>
@@ -20,8 +17,6 @@ public sealed class BulkOperationDTO
     internal static BulkOperationDTO FromJson(JsonObject json)
     {
         var dto = new BulkOperationDTO();
-
-        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("docs") && json["docs"] is JsonArray docList)
         {

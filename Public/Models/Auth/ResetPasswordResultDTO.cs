@@ -9,8 +9,6 @@ namespace PayloadCMS.DotNet.Public.Models.Auth;
 /// </summary>
 public sealed class ResetPasswordResultDTO
 {
-    /// <summary>The full raw JSON of the response.</summary>
-    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The user document after the password reset.</summary>
     public DocumentDTO User { get; set; } = new();
     /// <summary>The JWT token issued after the reset, if any.</summary>
@@ -24,8 +22,6 @@ public sealed class ResetPasswordResultDTO
     internal static ResetPasswordResultDTO FromJson(JsonObject json)
     {
         var dto = new ResetPasswordResultDTO();
-
-        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("user") && json["user"] is JsonObject userObject)
         {

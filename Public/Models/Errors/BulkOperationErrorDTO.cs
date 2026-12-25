@@ -9,8 +9,6 @@ namespace PayloadCMS.DotNet.Public.Models.Errors;
 /// </summary>
 public sealed class BulkOperationErrorDTO
 {
-    /// <summary>The full raw JSON for this entry.</summary>
-    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The ID of the document that failed.</summary>
     public string Id { get; set; } = "";
     /// <summary>The error message.</summary>
@@ -19,8 +17,6 @@ public sealed class BulkOperationErrorDTO
     internal static BulkOperationErrorDTO FromJson(JsonObject json)
     {
         var dto = new BulkOperationErrorDTO();
-
-        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("id") && json["id"].TryConvertId() is string idValue)
         {

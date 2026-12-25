@@ -8,8 +8,6 @@ namespace PayloadCMS.DotNet.Public.Models.Collection;
 /// </summary>
 public sealed class TotalDocsDTO
 {
-    /// <summary>The full raw JSON of the response.</summary>
-    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The total number of documents matching the query.</summary>
     public int TotalDocs { get; set; } = 0;
 
@@ -21,8 +19,6 @@ public sealed class TotalDocsDTO
     internal static TotalDocsDTO FromJson(JsonObject json)
     {
         var dto = new TotalDocsDTO();
-
-        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("totalDocs"))
         {

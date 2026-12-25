@@ -9,8 +9,6 @@ namespace PayloadCMS.DotNet.Public.Models.Auth;
 /// </summary>
 public sealed class MeResultDTO
 {
-    /// <summary>The full raw JSON of the response.</summary>
-    public Dictionary<string, object?> Json { get; set; } = new();
     /// <summary>The authenticated user, or <c>null</c> when the request is not authenticated.</summary>
     public DocumentDTO? User { get; set; } = null;
     /// <summary>The active JWT token.</summary>
@@ -32,8 +30,6 @@ public sealed class MeResultDTO
     internal static MeResultDTO FromJson(JsonObject json)
     {
         var dto = new MeResultDTO();
-
-        dto.Json = json.ToDictionary();
 
         if (json.ContainsKey("user") && json["user"] is JsonObject userObject)
         {
