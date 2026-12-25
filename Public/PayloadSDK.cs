@@ -127,23 +127,28 @@ public class PayloadSDK
     /// </summary>
     /// <param name="url">Fully resolved request URL.</param>
     /// <param name="method">Optional HTTP method; defaults to GET.</param>
-    /// <param name="body">Optional request body.</param>
+    /// <param name="data">Optional data to send.</param>
+    /// <param name="file">Optional file to upload with the data.</param>
     /// <param name="headers">Optional headers for this request only.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The parsed JSON object.</returns>
     /// <exception cref="PayloadSDKError">On non-2xx responses.</exception>
     /// <exception cref="JsonException">On a response body that is not a JSON object.</exception>
-    private async Task<JsonObject> Request(string url, HttpMethod? method = null, HttpContent? body = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
+    private async Task<JsonObject> Request(string url, HttpMethod? method = null, Dictionary<string, object?>? data = null, FileUpload? file = null, Dictionary<string, string>? headers = null, CancellationToken cancellationToken = default)
     {
         var resolvedMethod = method ?? HttpMethod.Get;
         var request = new HttpRequestMessage(resolvedMethod, url);
         var resolvedHeaders = _requestHeaders.Merge(new RequestHeaders(headers));
+        var body = data ?? new Dictionary<string, object?>();
 
         resolvedHeaders.TryAdd("Accept", "application/json");
 
         request.AddHeaders(resolvedHeaders);
 
-        request.Content = body;
+        if (data != null || file != null)
+        {
+            request.Content = file != null ? FormDataBuilder.Build(file, body) : body.ToJsonContent();
+        }
 
         var response = await _httpClient.SendAsync(request, cancellationToken);
 
@@ -218,9 +223,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Post;
-        HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, file, headers, cancellationToken);
         JsonObject doc = new();
 
         if (json.ContainsKey("doc") && json["doc"] is JsonObject value)
@@ -318,13 +322,12 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Patch;
-        HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
         JsonObject? json;
 
         try
         {
-            json = await Request(url, method, body, headers, cancellationToken);
+            json = await Request(url, method, data, file, headers, cancellationToken);
         }
         catch (PayloadSDKError error)
         {
@@ -356,9 +359,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment(id).SetQueryParameters(query).Build();
         var method = HttpMethod.Patch;
-        HttpContent body = file != null ? FormDataBuilder.Build(file, data) : data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, file, headers, cancellationToken);
         JsonObject doc = new();
 
         if (json.ContainsKey("doc") && json["doc"] is JsonObject value)
@@ -420,9 +422,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetGlobal(slug).SetQueryParameters(query).Build();
         var method = HttpMethod.Post;
-        var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, headers: headers, cancellationToken: cancellationToken);
         JsonObject result = new();
 
         if (json.ContainsKey("result") && json["result"] is JsonObject value)
@@ -568,9 +569,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("login").Build();
         var method = HttpMethod.Post;
-        var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, headers: headers, cancellationToken: cancellationToken);
         var dto = LoginResultDTO.FromJson(json);
 
         return dto;
@@ -624,9 +624,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("forgot-password").Build();
         var method = HttpMethod.Post;
-        var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, headers: headers, cancellationToken: cancellationToken);
         var dto = MessageDTO.FromJson(json);
 
         return dto;
@@ -644,9 +643,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("reset-password").Build();
         var method = HttpMethod.Post;
-        var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, headers: headers, cancellationToken: cancellationToken);
         var dto = ResetPasswordResultDTO.FromJson(json);
 
         return dto;
@@ -702,9 +700,8 @@ public class PayloadSDK
     {
         var url = _urlBuilder.SetCollection(slug).AddSegment("unlock").Build();
         var method = HttpMethod.Post;
-        var body = data.ToJsonContent();
 
-        var json = await Request(url, method, body, headers, cancellationToken);
+        var json = await Request(url, method, data, headers: headers, cancellationToken: cancellationToken);
         var dto = MessageDTO.FromJson(json);
 
         return dto;
