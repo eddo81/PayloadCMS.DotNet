@@ -32,6 +32,8 @@ internal sealed class MockHandler : HttpMessageHandler
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         LastRequest = request;
 
         var response = new HttpResponseMessage(_statusCode)

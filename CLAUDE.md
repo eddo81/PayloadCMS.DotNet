@@ -26,10 +26,10 @@ since 2026-12-25; 3.96.0 from 2026-12-13, 3.93.0 from 2026-11-19, 3.67.0 / 7.0.2
 since 2026-12-25 (`WORKLOG.md` items 37, 58 and 78).
 
 ## Project Setup
-- Target: .NET 8.0 only (no net6.0 — do not add it back), nullable enabled, implicit usings enabled
+- Target: .NET 10.0 only, the current LTS (since 2026-12-25; .NET 8 and 9 are out of support — do not add an older one back), nullable enabled, implicit usings enabled
 - Dependencies: `Microsoft.Extensions.DependencyInjection.Abstractions` (DI extension), `Microsoft.SourceLink.GitHub` (build-time only)
 - Solution: `PayloadCMS.DotNet.sln`, main project: `PayloadCMS.DotNet.csproj` (`PackageId: PayloadCMS.DotNet`, `AssemblyName: PayloadCMS.DotNet`), tests: `Tests/Payload.CMS.Tests.csproj`
-- Test project: xUnit v3, targets net8.0 only, `OutputType=Exe`
+- Test project: xUnit v3, targets net10.0 only, `OutputType=Exe`
 
 ## Code Style
 - **`.editorconfig` enforcement** (2026-11-26) — `dotnet build` fails on a missing brace, a
