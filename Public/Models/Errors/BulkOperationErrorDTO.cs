@@ -14,6 +14,11 @@ public sealed class BulkOperationErrorDTO
     /// <summary>The error message.</summary>
     public string Message { get; set; } = "";
 
+    /// <summary>
+    /// Maps a plain JSON object into a <see cref="BulkOperationErrorDTO"/>.
+    /// </summary>
+    /// <param name="json">The raw JSON of the entry.</param>
+    /// <returns>A populated instance.</returns>
     internal static BulkOperationErrorDTO FromJson(JsonObject json)
     {
         var dto = new BulkOperationErrorDTO();

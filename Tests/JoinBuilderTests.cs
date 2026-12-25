@@ -188,6 +188,20 @@ public class JoinBuilderTests
     }
 
     [Fact]
+    public void JoinBuilderPageShouldSerializeAfterTheLimit()
+    {
+        var params_ = new QueryBuilder()
+            .Join(joinBuilder => joinBuilder
+                .Page("posts", 2)
+                .Limit("posts", 1))
+            .Build();
+
+        var actual = _encoder.Stringify(params_);
+
+        Assert.Equal("joins[posts][limit]=1&joins[posts][page]=2", actual);
+    }
+
+    [Fact]
     public void JoinBuilderShouldIgnoreInvalidOperationsButKeepValidOnes()
     {
         var params_ = new QueryBuilder()

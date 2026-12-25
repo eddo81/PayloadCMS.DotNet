@@ -14,6 +14,11 @@ public sealed class BulkOperationDTO
     /// <summary>Any per-document errors that occurred during the operation.</summary>
     public List<BulkOperationErrorDTO> Errors { get; set; } = new();
 
+    /// <summary>
+    /// Maps a plain JSON object into a <see cref="BulkOperationDTO"/>.
+    /// </summary>
+    /// <param name="json">The raw JSON from a Payload CMS endpoint.</param>
+    /// <returns>A populated instance.</returns>
     internal static BulkOperationDTO FromJson(JsonObject json)
     {
         var dto = new BulkOperationDTO();

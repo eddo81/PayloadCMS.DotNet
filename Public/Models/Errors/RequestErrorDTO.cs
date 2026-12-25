@@ -36,28 +36,32 @@ public sealed class RequestErrorDTO
     /// </summary>
     public string? Field { get; set; }
 
+    /// <summary>
+    /// Maps a plain JSON object into a <see cref="RequestErrorDTO"/>.
+    /// </summary>
+    /// <param name="json">The raw JSON of the entry.</param>
+    /// <returns>A populated instance.</returns>
     internal static RequestErrorDTO FromJson(JsonObject json)
     {
-        var result = new RequestErrorDTO
-        {
-            Json = json.ToDictionary(),
-        };
+        var dto = new RequestErrorDTO();
 
-        if (json.ContainsKey("name") && json["name"].TryConvertString() is string name)
+        dto.Json = json.ToDictionary();
+
+        if (json.ContainsKey("name") && json["name"].TryConvertString() is string nameValue)
         {
-            result.Name = name;
+            dto.Name = nameValue;
         }
 
         if (json.ContainsKey("message") && json["message"].TryConvertString() is string messageValue)
         {
-            result.Message = messageValue;
+            dto.Message = messageValue;
         }
 
         if (json.ContainsKey("field") && json["field"].TryConvertString() is string fieldValue)
         {
-            result.Field = fieldValue;
+            dto.Field = fieldValue;
         }
 
-        return result;
+        return dto;
     }
 }
