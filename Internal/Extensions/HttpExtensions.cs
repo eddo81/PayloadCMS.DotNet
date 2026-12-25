@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
-/// Puts headers, a file and its data into a request, and encodes text for its URL.
+/// Puts headers, a file and its data into a request, encodes text for its URL, and splits a path into segments.
 /// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>,
 /// <see cref="PayloadCMS.DotNet.Internal.Upload.FormDataBuilder"/>, <see cref="PayloadCMS.DotNet.Internal.Http.UrlBuilder"/> and
 /// <see cref="PayloadCMS.DotNet.Internal.Http.QueryStringEncoder"/>.</para>
@@ -72,5 +72,19 @@ internal static class HttpExtensions
     internal static string PercentEncode(this string value)
     {
         return Uri.EscapeDataString(value);
+    }
+
+    /// <summary>
+    /// Splits a path into the segments <see cref="HttpClient"/> reads in it.
+    /// <para>Whitespace at the end and everything from the first <c>?</c> or <c>#</c> are left out, <c>\</c> separates segments as
+    /// <c>/</c> does, and <c>%2e</c> is read as a dot. Nothing else is decoded.</para>
+    /// </summary>
+    /// <param name="path">The path to split.</param>
+    /// <returns>The segments, including empty ones.</returns>
+    internal static string[] ToPathSegments(this string path)
+    {
+        var pathname = path.TrimEnd().Split('?', '#')[0];
+
+        return pathname.Replace("%2e", ".", StringComparison.OrdinalIgnoreCase).Split('/', '\\');
     }
 }

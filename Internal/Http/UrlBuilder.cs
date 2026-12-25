@@ -27,6 +27,16 @@ internal class UrlBuilder
     }
 
     /// <summary>
+    /// Whether any path segment is <c>.</c> or <c>..</c>, which would point the request at another path.
+    /// </summary>
+    /// <param name="segments">The path segments to check.</param>
+    /// <returns><c>true</c> if a segment is <c>.</c> or <c>..</c>.</returns>
+    private static bool HasDotSegment(string[] segments)
+    {
+        return segments.Contains(".") || segments.Contains("..");
+    }
+
+    /// <summary>
     /// Starts the URL of a <c>collection</c>.
     /// <para>e.g. <c>posts</c> starts <c>{baseUrl}/api/posts</c>. The slug is percent-encoded.</para>
     /// </summary>
@@ -56,8 +66,14 @@ internal class UrlBuilder
     /// </summary>
     /// <param name="path">The path to append (e.g. <c>/api/custom-endpoint</c>).</param>
     /// <returns>A new <see cref="Endpoint"/> instance.</returns>
+    /// <exception cref="ArgumentException">If a segment of the path is <c>.</c> or <c>..</c>, also when written with <c>%2e</c>.</exception>
     public Endpoint SetPath(string path)
     {
+        if (HasDotSegment(path.ToPathSegments()))
+        {
+            throw new ArgumentException($"'{path}' is not a valid path.");
+        }
+
         return new Endpoint($"{_baseUrl}{path}", _encoder);
     }
 
@@ -92,7 +108,7 @@ internal class UrlBuilder
         /// <exception cref="ArgumentException">If the value is null, empty, <c>.</c> or <c>..</c>.</exception>
         public Endpoint AddSegment(string value)
         {
-            if (string.IsNullOrEmpty(value) || value == "." || value == "..")
+            if (string.IsNullOrEmpty(value) || HasDotSegment([value]))
             {
                 throw new ArgumentException($"'{value}' is not a valid slug, id or token.");
             }

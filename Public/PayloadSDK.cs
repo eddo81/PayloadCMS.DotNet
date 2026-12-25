@@ -90,6 +90,7 @@ public class PayloadSDK
     /// <param name="config">The request options: method, path, and optional body, query, file and headers.</param>
     /// <param name="cancellationToken">An optional token to cancel the request.</param>
     /// <returns>The successful HTTP response.</returns>
+    /// <exception cref="ArgumentException">If the path has a <c>.</c> or <c>..</c> segment.</exception>
     public async Task<HttpResponseMessage> Request(RequestConfig config, CancellationToken cancellationToken = default)
     {
         var url = _urlBuilder.SetPath(config.Path).SetQueryParameters(config.Query).Build();

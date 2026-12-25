@@ -1678,7 +1678,7 @@ See [Error Handling](#error-handling) for usage examples.
 
 `PayloadSDKError` is thrown when a Payload CMS REST API request fails with a non-2xx status code. The one exception is a bulk `Update()` or `Delete()` whose response reports per-document errors: it returns its result, even when no document was written — see [Update](#update).
 
-Other failures surface as .NET's own exceptions: `OperationCanceledException` when the request is cancelled or the client's timeout elapses, `HttpRequestException` when the server cannot be reached, and `System.Text.Json.JsonException` when a successful response body is not a JSON object. An invalid query value throws as soon as it is passed to `Field()` or `AddCustomParam()` (see [Field](#field)). A slug, id or token that is empty, `.` or `..` throws `ArgumentException`, and no request is sent.
+Other failures surface as .NET's own exceptions: `OperationCanceledException` when the request is cancelled or the client's timeout elapses, `HttpRequestException` when the server cannot be reached, and `System.Text.Json.JsonException` when a successful response body is not a JSON object. An invalid query value throws as soon as it is passed to `Field()` or `AddCustomParam()` (see [Field](#field)). A slug, id or token that is empty, `.` or `..` throws `ArgumentException`, as does a path with a `.` or `..` segment passed to `Request()`, and no request is sent.
 
 ```csharp
 public class PayloadSDKError : Exception

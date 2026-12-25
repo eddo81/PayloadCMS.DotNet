@@ -1506,6 +1506,45 @@ public class PayloadSDKTests
     }
 
     [Theory]
+    [InlineData("/api/posts/../users")]
+    [InlineData("/api/posts/./1")]
+    [InlineData("/api/..")]
+    [InlineData("..")]
+    [InlineData("/api/%2e%2E/users")]
+    [InlineData("/api/.%2e/users")]
+    [InlineData("/api\\..\\users")]
+    [InlineData("/api/..?depth=1")]
+    [InlineData("/api/..#top")]
+    [InlineData("/api/.. ")]
+    [InlineData("/api/..\t\r\n")]
+    public async Task Request_PathWithDotSegment_ThrowsBeforeSending(string path)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => sdk.Request(new RequestConfig(HttpMethod.Get, path)));
+
+        Assert.Null(handler.LastRequest);
+    }
+
+    [Theory]
+    [InlineData("/api/files/..name")]
+    [InlineData("/api/files/...")]
+    [InlineData("/api/files/v1.2/a.png")]
+    [InlineData("/api/files/%252e%252e")]
+    [InlineData("/api/files/a%2F..%2Fb")]
+    [InlineData("/api/files?next=/../users")]
+    [InlineData("/api/files#/../users")]
+    [InlineData("/api//files/")]
+    public async Task Request_PathWithOtherDots_IsSentAsWritten(string path)
+    {
+        var (sdk, handler) = SdkFactory.Create(HttpStatusCode.OK, "{}");
+
+        await sdk.Request(new RequestConfig(HttpMethod.Get, path));
+
+        Assert.EndsWith(path, handler.LastRequest!.RequestUri!.AbsoluteUri);
+    }
+
+    [Theory]
     [InlineData("http://localhost:3000/")]
     [InlineData("http://localhost:3000///")]
     public async Task BaseUrl_TrailingSlashes_AreTrimmed(string baseUrl)

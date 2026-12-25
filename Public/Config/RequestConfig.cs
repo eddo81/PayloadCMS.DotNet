@@ -7,7 +7,7 @@ namespace PayloadCMS.DotNet.Public.Config;
 /// Options object for <see cref="PayloadCMS.DotNet.Public.PayloadSDK.Request(RequestConfig, CancellationToken)"/>.
 /// </summary>
 /// <param name="Method">The HTTP method to use.</param>
-/// <param name="Path">URL path appended to the base URL (e.g. <c>/api/custom-endpoint</c>).</param>
+/// <param name="Path">URL path appended to the base URL (e.g. <c>/api/custom-endpoint</c>). It must not have a <c>.</c> or <c>..</c> segment.</param>
 /// <param name="Body">Optional JSON body to send.</param>
 /// <param name="Query">Optional <see cref="QueryBuilder"/> for query parameters.</param>
 /// <param name="File">Optional <see cref="FileUpload"/>. When set, the request is sent as multipart, with <c>Body</c> as its data.</param>
