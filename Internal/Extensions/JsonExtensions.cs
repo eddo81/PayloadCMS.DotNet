@@ -8,10 +8,7 @@ using System.Text.Json.Serialization;
 namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
-/// Handles JSON serialization and deserialization at the HTTP boundary.
-/// <para>Values are written with <see cref="Options"/>. Parsed JSON is returned as a JSON tree,
-/// and converted to native CLR values (<c>Dictionary</c>, <c>List</c>, <c>string</c>, numbers,
-/// <c>bool</c>, <c>null</c>) where a public property exposes it.</para>
+/// Converts any value into a JSON tree, and holds the options every value is written with.
 /// </summary>
 internal static class JsonExtensions
 {
@@ -21,10 +18,6 @@ internal static class JsonExtensions
     /// a <see cref="BigInteger"/> as its digits.</para>
     /// </summary>
     internal static readonly JsonSerializerOptions Options = CreateOptions();
-
-    // -------------------------------------------------------------------------
-    // Serialization
-    // -------------------------------------------------------------------------
 
     /// <summary>
     /// Converts a value into a JSON tree with <see cref="Options"/>.
@@ -38,88 +31,87 @@ internal static class JsonExtensions
         return JsonSerializer.SerializeToNode(value, Options);
     }
 
-    /// <summary>
-    /// Serializes a dictionary into a JSON string.
-    /// </summary>
-    /// <param name="data">The data to serialize.</param>
-    /// <returns>The JSON text.</returns>
-    /// <exception cref="ArgumentException">If a value is <c>NaN</c> or infinite.</exception>
-    /// <exception cref="JsonException">If a value contains itself.</exception>
-    internal static string ToJsonString(this Dictionary<string, object?> data)
+    private const string UtcIso8601Format = "yyyy-MM-ddTHH:mm:ss.fff'Z'";
+
+    private static JsonSerializerOptions CreateOptions()
     {
-        return JsonSerializer.Serialize(data, Options);
+        var options = new JsonSerializerOptions { MaxDepth = 1000 };
+
+        options.Converters.Add(new DateTimeJsonConverter());
+        options.Converters.Add(new DateTimeOffsetJsonConverter());
+        options.Converters.Add(new BigIntegerJsonConverter());
+        options.MakeReadOnly(populateMissingResolver: true);
+
+        return options;
     }
 
     /// <summary>
-    /// Serializes a dictionary into an <c>application/json</c> <see cref="StringContent"/>.
+    /// Writes a <see cref="DateTime"/> as a UTC ISO 8601 instant with millisecond precision.
+    /// <para>A value whose <see cref="DateTimeKind"/> is <c>Local</c> is converted to UTC. A value
+    /// with no kind is taken to already be UTC.</para>
     /// </summary>
-    /// <param name="data">The data to serialize.</param>
-    /// <returns>A <see cref="StringContent"/> with UTF-8 encoded JSON body.</returns>
-    /// <exception cref="ArgumentException">If a value is <c>NaN</c> or infinite.</exception>
-    /// <exception cref="JsonException">If a value contains itself.</exception>
-    internal static StringContent ToJsonContent(this Dictionary<string, object?> data)
+    private sealed class DateTimeJsonConverter : JsonConverter<DateTime>
     {
-        return new StringContent(data.ToJsonString(), Encoding.UTF8, "application/json");
-    }
-
-    // -------------------------------------------------------------------------
-    // Deserialization
-    // -------------------------------------------------------------------------
-
-    /// <summary>
-    /// Parses a JSON string into a <see cref="JsonObject"/>.
-    /// <para>A key that appears more than once keeps its last value.</para>
-    /// </summary>
-    /// <param name="text">The JSON string to parse.</param>
-    /// <returns>The parsed object, or <c>null</c> if the root is not a JSON object.</returns>
-    /// <exception cref="JsonException">If the JSON is malformed.</exception>
-    internal static JsonObject? ParseJson(this string text)
-    {
-        var element = JsonSerializer.Deserialize<JsonElement>(text, Options);
-
-        return FromElement(element) as JsonObject;
-    }
-
-    /// <summary>
-    /// Copies a <see cref="JsonElement"/> into a JSON tree.
-    /// </summary>
-    /// <param name="element">The element to copy.</param>
-    /// <returns>The tree, or <c>null</c> for a JSON <c>null</c>.</returns>
-    private static JsonNode? FromElement(JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Object)
+        public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            var obj = new JsonObject();
+            return reader.GetDateTime();
+        }
 
-            foreach (var property in element.EnumerateObject())
+        public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
+        {
+            var universalValue = value;
+
+            // A value carrying no timezone is read as the server's own local time, and Payload
+            // compares dates at millisecond precision, so the offset is resolved here and the
+            // fractional part is cut to three digits.
+            if (value.Kind == DateTimeKind.Local)
             {
-                // Assigning replaces an earlier value, so a repeated key keeps its last value.
-                obj[property.Name] = FromElement(property.Value);
+                universalValue = value.ToUniversalTime();
             }
 
-            return obj;
+            writer.WriteStringValue(universalValue.ToString(UtcIso8601Format, CultureInfo.InvariantCulture));
         }
-
-        if (element.ValueKind == JsonValueKind.Array)
-        {
-            var array = new JsonArray();
-
-            foreach (var item in element.EnumerateArray())
-            {
-                array.Add(FromElement(item));
-            }
-
-            return array;
-        }
-
-        if (element.ValueKind == JsonValueKind.Null)
-        {
-            return null;
-        }
-
-        return JsonValue.Create(element);
     }
 
+    /// <summary>
+    /// Writes a <see cref="DateTimeOffset"/> as a UTC ISO 8601 instant with millisecond precision.
+    /// <para>The offset is resolved, so the result is the same instant. A zero offset is written
+    /// as <c>Z</c>, not <c>+00:00</c>.</para>
+    /// </summary>
+    private sealed class DateTimeOffsetJsonConverter : JsonConverter<DateTimeOffset>
+    {
+        public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            return reader.GetDateTimeOffset();
+        }
+
+        public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options)
+        {
+            writer.WriteStringValue(value.UtcDateTime.ToString(UtcIso8601Format, CultureInfo.InvariantCulture));
+        }
+    }
+
+    private sealed class BigIntegerJsonConverter : JsonConverter<BigInteger>
+    {
+        public override BigInteger Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+
+            return BigInteger.Parse(document.RootElement.GetRawText(), CultureInfo.InvariantCulture);
+        }
+
+        public override void Write(Utf8JsonWriter writer, BigInteger value, JsonSerializerOptions options)
+        {
+            writer.WriteRawValue(value.ToString(CultureInfo.InvariantCulture));
+        }
+    }
+}
+
+/// <summary>
+/// Reads values from a JSON tree.
+/// </summary>
+internal static class JsonNodeExtensions
+{
     /// <summary>
     /// Converts a JSON tree into plain .NET values.
     /// </summary>
@@ -186,20 +178,6 @@ internal static class JsonExtensions
 
         return null;
     }
-
-    /// <summary>
-    /// Converts a JSON object into a <c>Dictionary&lt;string, object?&gt;</c> of native CLR values.
-    /// </summary>
-    /// <param name="node">The object to convert.</param>
-    /// <returns>The dictionary; see <see cref="ToPlainValue(JsonNode?)"/> for the value types.</returns>
-    internal static Dictionary<string, object?> ToDictionary(this JsonObject node)
-    {
-        return (Dictionary<string, object?>)node.ToPlainValue()!;
-    }
-
-    // -------------------------------------------------------------------------
-    // Value conversion
-    // -------------------------------------------------------------------------
 
     /// <summary>
     /// Attempts to read a JSON number as an <c>int</c>.
@@ -315,83 +293,110 @@ internal static class JsonExtensions
 
         return null;
     }
+}
 
-    // -------------------------------------------------------------------------
-    // Options
-    // -------------------------------------------------------------------------
-
-    private const string UtcIso8601Format = "yyyy-MM-ddTHH:mm:ss.fff'Z'";
-
-    private static JsonSerializerOptions CreateOptions()
+/// <summary>
+/// Converts a JSON object into native CLR values.
+/// </summary>
+internal static class JsonObjectExtensions
+{
+    /// <summary>
+    /// Converts a JSON object into a <c>Dictionary&lt;string, object?&gt;</c> of native CLR values.
+    /// </summary>
+    /// <param name="node">The object to convert.</param>
+    /// <returns>The dictionary; see <see cref="JsonNodeExtensions.ToPlainValue(JsonNode?)"/> for the value types.</returns>
+    internal static Dictionary<string, object?> ToDictionary(this JsonObject node)
     {
-        var options = new JsonSerializerOptions { MaxDepth = 1000 };
+        return (Dictionary<string, object?>)node.ToPlainValue()!;
+    }
+}
 
-        options.Converters.Add(new DateTimeJsonConverter());
-        options.Converters.Add(new DateTimeOffsetJsonConverter());
-        options.Converters.Add(new BigIntegerJsonConverter());
-        options.MakeReadOnly(populateMissingResolver: true);
-
-        return options;
+/// <summary>
+/// Writes a request's data as JSON.
+/// </summary>
+internal static class JsonDataExtensions
+{
+    /// <summary>
+    /// Serializes a dictionary into a JSON string.
+    /// </summary>
+    /// <param name="data">The data to serialize.</param>
+    /// <returns>The JSON text.</returns>
+    /// <exception cref="ArgumentException">If a value is <c>NaN</c> or infinite.</exception>
+    /// <exception cref="JsonException">If a value contains itself.</exception>
+    internal static string ToJsonString(this Dictionary<string, object?> data)
+    {
+        return JsonSerializer.Serialize(data, JsonExtensions.Options);
     }
 
     /// <summary>
-    /// Writes a <see cref="DateTime"/> as a UTC ISO 8601 instant with millisecond precision.
-    /// <para>A value whose <see cref="DateTimeKind"/> is <c>Local</c> is converted to UTC. A value
-    /// with no kind is taken to already be UTC.</para>
+    /// Serializes a dictionary into an <c>application/json</c> <see cref="StringContent"/>.
     /// </summary>
-    private sealed class DateTimeJsonConverter : JsonConverter<DateTime>
+    /// <param name="data">The data to serialize.</param>
+    /// <returns>A <see cref="StringContent"/> with UTF-8 encoded JSON body.</returns>
+    /// <exception cref="ArgumentException">If a value is <c>NaN</c> or infinite.</exception>
+    /// <exception cref="JsonException">If a value contains itself.</exception>
+    internal static StringContent ToJsonContent(this Dictionary<string, object?> data)
     {
-        public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            return reader.GetDateTime();
-        }
+        return new StringContent(data.ToJsonString(), Encoding.UTF8, "application/json");
+    }
+}
 
-        public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
-        {
-            var universalValue = value;
+/// <summary>
+/// Reads a JSON object from text.
+/// </summary>
+internal static class JsonTextExtensions
+{
+    /// <summary>
+    /// Parses a JSON string into a <see cref="JsonObject"/>.
+    /// <para>A key that appears more than once keeps its last value.</para>
+    /// </summary>
+    /// <param name="text">The JSON string to parse.</param>
+    /// <returns>The parsed object, or <c>null</c> if the root is not a JSON object.</returns>
+    /// <exception cref="JsonException">If the JSON is malformed.</exception>
+    internal static JsonObject? ParseJson(this string text)
+    {
+        var element = JsonSerializer.Deserialize<JsonElement>(text, JsonExtensions.Options);
 
-            // A value carrying no timezone is read as the server's own local time, and Payload
-            // compares dates at millisecond precision, so the offset is resolved here and the
-            // fractional part is cut to three digits.
-            if (value.Kind == DateTimeKind.Local)
+        return FromElement(element) as JsonObject;
+    }
+
+    /// <summary>
+    /// Copies a <see cref="JsonElement"/> into a JSON tree.
+    /// </summary>
+    /// <param name="element">The element to copy.</param>
+    /// <returns>The tree, or <c>null</c> for a JSON <c>null</c>.</returns>
+    private static JsonNode? FromElement(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var obj = new JsonObject();
+
+            foreach (var property in element.EnumerateObject())
             {
-                universalValue = value.ToUniversalTime();
+                // Assigning replaces an earlier value, so a repeated key keeps its last value.
+                obj[property.Name] = FromElement(property.Value);
             }
 
-            writer.WriteStringValue(universalValue.ToString(UtcIso8601Format, CultureInfo.InvariantCulture));
+            return obj;
         }
-    }
 
-    /// <summary>
-    /// Writes a <see cref="DateTimeOffset"/> as a UTC ISO 8601 instant with millisecond precision.
-    /// <para>The offset is resolved, so the result is the same instant. A zero offset is written
-    /// as <c>Z</c>, not <c>+00:00</c>.</para>
-    /// </summary>
-    private sealed class DateTimeOffsetJsonConverter : JsonConverter<DateTimeOffset>
-    {
-        public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        if (element.ValueKind == JsonValueKind.Array)
         {
-            return reader.GetDateTimeOffset();
+            var array = new JsonArray();
+
+            foreach (var item in element.EnumerateArray())
+            {
+                array.Add(FromElement(item));
+            }
+
+            return array;
         }
 
-        public override void Write(Utf8JsonWriter writer, DateTimeOffset value, JsonSerializerOptions options)
+        if (element.ValueKind == JsonValueKind.Null)
         {
-            writer.WriteStringValue(value.UtcDateTime.ToString(UtcIso8601Format, CultureInfo.InvariantCulture));
-        }
-    }
-
-    private sealed class BigIntegerJsonConverter : JsonConverter<BigInteger>
-    {
-        public override BigInteger Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            using var document = JsonDocument.ParseValue(ref reader);
-
-            return BigInteger.Parse(document.RootElement.GetRawText(), CultureInfo.InvariantCulture);
+            return null;
         }
 
-        public override void Write(Utf8JsonWriter writer, BigInteger value, JsonSerializerOptions options)
-        {
-            writer.WriteRawValue(value.ToString(CultureInfo.InvariantCulture));
-        }
+        return JsonValue.Create(element);
     }
 }

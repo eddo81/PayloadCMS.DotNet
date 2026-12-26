@@ -3,10 +3,8 @@ using System.Net.Http.Headers;
 namespace PayloadCMS.DotNet.Internal.Extensions;
 
 /// <summary>
-/// Puts headers, a file and its data into a request, encodes text for its URL, and splits a path into segments.
-/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>,
-/// <see cref="PayloadCMS.DotNet.Internal.Upload.FormDataBuilder"/>, <see cref="PayloadCMS.DotNet.Internal.Http.UrlBuilder"/> and
-/// <see cref="PayloadCMS.DotNet.Internal.Http.QueryStringEncoder"/>.</para>
+/// Puts headers into a request.
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Public.PayloadSDK"/>.</para>
 /// </summary>
 internal static class HttpExtensions
 {
@@ -25,7 +23,14 @@ internal static class HttpExtensions
             request.Headers.TryAddWithoutValidation(kvp.Key, value);
         }
     }
+}
 
+/// <summary>
+/// Puts a file and its data into an upload request.
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Internal.Upload.FormDataBuilder"/>.</para>
+/// </summary>
+internal static class HttpMultipartExtensions
+{
     /// <summary>
     /// Adds a file part to the form.
     /// <para>A MIME type that cannot be read is left off the part. In the file name, a quote becomes <c>%22</c>, a carriage return
@@ -62,7 +67,15 @@ internal static class HttpExtensions
     {
         formData.Add(name: "_payload", content: new StringContent(json));
     }
+}
 
+/// <summary>
+/// Encodes text for a request's URL, and splits a path into segments.
+/// <para>Used internally by <see cref="PayloadCMS.DotNet.Internal.Http.UrlBuilder"/> and
+/// <see cref="PayloadCMS.DotNet.Internal.Http.QueryStringEncoder"/>.</para>
+/// </summary>
+internal static class HttpTextExtensions
+{
     /// <summary>
     /// Percent-encodes text for use in a URL.
     /// <para>Everything is encoded except letters, digits, <c>-</c>, <c>.</c>, <c>_</c> and <c>~</c>.</para>
