@@ -37,7 +37,6 @@ TestResults/
 .vs/
 nupkg/
 WORKLOG.md
-porting_docs/
-.mcp.json
+CLAUDE.md
 *.lscache
-.claude/settings.local.json
+.claude/

@@ -1,6 +1,6 @@
 # Payload CMS .NET SDK
 
-A lightweight, type-safe C# SDK for interacting with the [Payload CMS](https://payloadcms.com/) REST API. This library handles HTTP communication, authentication, query construction, and response parsing. Requires .NET 10.0 or later. 
+A lightweight, type-safe .NET SDK for interacting with the [Payload CMS](https://payloadcms.com/) REST API. This library handles HTTP communication, authentication, query construction, and response parsing. Requires .NET 10.0 or later. 
 
 ## Features
 
