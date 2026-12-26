@@ -6,7 +6,6 @@ namespace Payload.CMS.Tests;
 
 public class QueryStringEncoderTests
 {
-    // addQueryPrefix: false mirrors the TS test setup
     private readonly QueryStringEncoder _encoder = new(addQueryPrefix: false, strictEncoding: false);
 
     // The expectations in the strict-encoding tests below are the literal output of `qs-esm` 7.0.2

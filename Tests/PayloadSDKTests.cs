@@ -321,7 +321,7 @@ public class PayloadSDKTests
         Assert.NotNull(filePart);
         Assert.Equal("image/png", filePart!.Headers.ContentType!.MediaType);
 
-        // _payload must be a plain string field (TS: formData.append('_payload', JSON.stringify(data))),
+        // _payload must be a plain string field,
         // NOT an application/json part — some multipart parsers treat typed parts as files.
         Assert.NotNull(payloadPart);
         Assert.NotEqual("application/json", payloadPart!.Headers.ContentType?.MediaType);

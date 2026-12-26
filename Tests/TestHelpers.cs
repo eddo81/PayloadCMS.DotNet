@@ -4,7 +4,7 @@ internal static class TestHelpers
 {
     /// <summary>
     /// Sorts query string segments alphabetically so tests are
-    /// order-independent. Mirrors the TS <c>Normalize</c> helper.
+    /// order-independent.
     /// </summary>
     internal static string Normalize(string qs)
     {
