@@ -36,7 +36,6 @@ TestResults/
 # Visual Studio 2015
 .vs/
 nupkg/
-WORKLOG.md
 CLAUDE.md
 *.lscache
 .claude/
